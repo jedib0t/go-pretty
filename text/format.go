@@ -21,9 +21,6 @@ const (
 func (tc Format) Apply(text string) string {
 	switch tc {
 	case FormatLower:
-		if !strings.ContainsRune(text, EscapeStartRune) {
-			return strings.ToLower(text)
-		}
 		return formatText(text, unicode.ToLower)
 	case FormatTitle:
 		return toTitle(text)
@@ -49,6 +46,9 @@ func toTitle(text string) string {
 }
 
 func formatText(text string, transform func(rune) rune) string {
+	if !strings.ContainsRune(text, EscapeStartRune) {
+		return strings.Map(transform, text)
+	}
 	esp := EscSeqParser{skipParse: true}
 	return strings.Map(
 		func(r rune) rune {
