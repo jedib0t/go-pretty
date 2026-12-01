@@ -43,3 +43,28 @@ func TestFormat_Apply(t *testing.T) {
 	assert.Equal(t, "\x1b[1mA Big Croc0dile; Died - Empty_fanged ツ \u2008.\x1b[0m", FormatTitle.Apply(text))
 	assert.Equal(t, "\x1b[1mA BIG CROC0DILE; DIED - EMPTY_FANGED ツ \u2008.\x1b[0m", FormatUpper.Apply(text))
 }
+
+func TestFormat_ApplyEscapeSequences(t *testing.T) {
+	for _, test := range []struct {
+		name, prefix, suffix string
+	}{
+		{"cursor", CursorUp.Sprintn(2), ""},
+		{"erase", EraseLine.Sprint(), ""},
+		{"hyperlink ST", "\x1b]8;;https://example.com/CaseSensitive\x1b\\", "\x1b]8;;\x1b\\"},
+		{"hyperlink BEL", "\x1b]8;;https://example.com/CaseSensitive\a", "\x1b]8;;\a"},
+		{"window title", "\x1b]0;My Terminal\a", ""},
+		{"DCS", "\x1bPMy Payload\x1b\\", ""},
+		{"charset", "\x1b(B", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			input := test.prefix + "hello WORLD" + test.suffix
+			assert.Equal(t, input, FormatDefault.Apply(input))
+			assert.Equal(t, test.prefix+"hello world"+test.suffix, FormatLower.Apply(input))
+			assert.Equal(t, test.prefix+"Hello WORLD"+test.suffix, FormatTitle.Apply(input))
+			assert.Equal(t, test.prefix+"HELLO WORLD"+test.suffix, FormatUpper.Apply(input))
+		})
+	}
+
+	// Escape bytes inside a word must not introduce a title-case boundary.
+	assert.Equal(t, "Hel\x1b[31mlo World", FormatTitle.Apply("hel\x1b[31mlo world"))
+}

@@ -21,54 +21,41 @@ const (
 func (tc Format) Apply(text string) string {
 	switch tc {
 	case FormatLower:
-		return strings.ToLower(text)
+		return formatText(text, unicode.ToLower)
 	case FormatTitle:
 		return toTitle(text)
 	case FormatUpper:
-		return toUpper(text)
+		return formatText(text, unicode.ToUpper)
 	default:
 		return text
 	}
 }
 
 func toTitle(text string) string {
-	prev, inEscSeq := ' ', false
-	return strings.Map(
+	prev := ' '
+	return formatText(text,
 		func(r rune) rune {
-			if r == EscapeStartRune {
-				inEscSeq = true
-			}
-			if !inEscSeq {
-				if isSeparator(prev) {
-					prev = r
-					r = unicode.ToUpper(r)
-				} else {
-					prev = r
-				}
-			}
-			if inEscSeq && r == EscapeStopRune {
-				inEscSeq = false
+			previous := prev
+			prev = r
+			if isSeparator(previous) {
+				return unicode.ToUpper(r)
 			}
 			return r
 		},
-		text,
 	)
 }
 
-func toUpper(text string) string {
-	inEscSeq := false
+func formatText(text string, transform func(rune) rune) string {
+	if !strings.ContainsRune(text, EscapeStartRune) {
+		return strings.Map(transform, text)
+	}
+	esp := EscSeqParser{skipParse: true}
 	return strings.Map(
 		func(r rune) rune {
-			if r == EscapeStartRune {
-				inEscSeq = true
+			if esp.ParseRune(r) {
+				return r
 			}
-			if !inEscSeq {
-				r = unicode.ToUpper(r)
-			}
-			if inEscSeq && r == EscapeStopRune {
-				inEscSeq = false
-			}
-			return r
+			return transform(r)
 		},
 		text,
 	)
