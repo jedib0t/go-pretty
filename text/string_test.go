@@ -189,10 +189,6 @@ func ExamplePad() {
 }
 
 func TestPad(t *testing.T) {
-	assert.Equal(t, "Ghost界界", Pad("Ghost", 9, '界'))
-	assert.Equal(t, "Ghost界界", Pad("Ghost", 10, '界'))
-	assert.Equal(t, "界界界", Pad("界", 6, '界'))
-	assert.Equal(t, "Ghost", Pad("Ghost", 7, '\u0301'))
 	assert.Equal(t, "Ghost", Pad("Ghost", 0, ' '))
 	assert.Equal(t, "Ghost", Pad("Ghost", 3, ' '))
 	assert.Equal(t, "Ghost", Pad("Ghost", 5, ' '))
@@ -202,6 +198,10 @@ func TestPad(t *testing.T) {
 	assert.Equal(t, "\x1b[33mGhost\x1b[0.....", Pad("\x1b[33mGhost\x1b[0", 10, '.'))
 	assert.Equal(t, "\x1b]8;;http://example.com\x1b\\Ghost\x1b]8;;\x1b\\  ", Pad("\x1b]8;;http://example.com\x1b\\Ghost\x1b]8;;\x1b\\", 7, ' '))
 	assert.Equal(t, "\x1b]8;;http://example.com\x1b\\Ghost\x1b]8;;\x1b\\.....", Pad("\x1b]8;;http://example.com\x1b\\Ghost\x1b]8;;\x1b\\", 10, '.'))
+	assert.Equal(t, "Ghost界界", Pad("Ghost", 9, '界'))
+	assert.Equal(t, "Ghost界界", Pad("Ghost", 10, '界'))
+	assert.Equal(t, "界界界", Pad("界", 6, '界'))
+	assert.Equal(t, "Ghost", Pad("Ghost", 7, '\u0301'))
 }
 
 func ExampleProcessCRLF() {
