@@ -297,14 +297,17 @@ func RuneWidthWithoutEscSequences(str string) int {
 	return StringWidthWithoutEscSequences(str)
 }
 
-// Snip returns the given string with a fixed length. For ex.:
+// Snip trims the given string to the given maximum display width, ending it
+// with the snipIndicator when it is too long; a string that already fits is
+// returned unchanged. Escape sequences are not counted towards the width. For
+// ex.:
 //
 //	Snip("Ghost", 0, "~") == "Ghost"
 //	Snip("Ghost", 1, "~") == "~"
 //	Snip("Ghost", 3, "~") == "Gh~"
 //	Snip("Ghost", 5, "~") == "Ghost"
-//	Snip("Ghost", 7, "~") == "Ghost  "
-//	Snip("\x1b[33mGhost\x1b[0m", 7, "~") == "\x1b[33mGhost\x1b[0m  "
+//	Snip("Ghost", 7, "~") == "Ghost"
+//	Snip("\x1b[33mGhost\x1b[0m", 7, "~") == "\x1b[33mGhost\x1b[0m"
 func Snip(str string, length int, snipIndicator string) string {
 	if length > 0 {
 		lenStr := StringWidthWithoutEscSequences(str)
