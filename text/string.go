@@ -112,7 +112,8 @@ func OverrideRuneWidthEastAsianWidth(val bool) {
 
 // Pad pads the given string with as many characters as needed to make it as
 // long as specified (maxLen). This function does not count escape sequences
-// while calculating length of the string. Ex.:
+// while calculating length of the string. Wide padding runes are repeated only
+// as many times as fit; zero-width padding leaves the string unchanged. Ex.:
 //
 //	Pad("Ghost", 0, ' ') == "Ghost"
 //	Pad("Ghost", 3, ' ') == "Ghost"
@@ -122,7 +123,11 @@ func OverrideRuneWidthEastAsianWidth(val bool) {
 func Pad(str string, maxLen int, paddingChar rune) string {
 	strLen := StringWidthWithoutEscSequences(str)
 	if strLen < maxLen {
-		str += strings.Repeat(string(paddingChar), maxLen-strLen)
+		padding := string(paddingChar)
+		paddingWidth := StringWidthWithoutEscSequences(padding)
+		if paddingWidth > 0 {
+			str += strings.Repeat(padding, (maxLen-strLen)/paddingWidth)
+		}
 	}
 	return str
 }
