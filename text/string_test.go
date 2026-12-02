@@ -178,15 +178,21 @@ func ExamplePad() {
 	fmt.Printf("%#v\n", Pad("Ghost", 5, ' '))
 	fmt.Printf("%#v\n", Pad("\x1b[33mGhost\x1b[0m", 7, '-'))
 	fmt.Printf("%#v\n", Pad("\x1b[33mGhost\x1b[0m", 10, '.'))
+	fmt.Printf("%#v\n", Pad("Ghost", 10, '界'))
 
 	// Output: "Ghost"
 	// "Ghost"
 	// "Ghost"
 	// "\x1b[33mGhost\x1b[0m--"
 	// "\x1b[33mGhost\x1b[0m....."
+	// "Ghost界界"
 }
 
 func TestPad(t *testing.T) {
+	assert.Equal(t, "Ghost界界", Pad("Ghost", 9, '界'))
+	assert.Equal(t, "Ghost界界", Pad("Ghost", 10, '界'))
+	assert.Equal(t, "界界界", Pad("界", 6, '界'))
+	assert.Equal(t, "Ghost", Pad("Ghost", 7, '\u0301'))
 	assert.Equal(t, "Ghost", Pad("Ghost", 0, ' '))
 	assert.Equal(t, "Ghost", Pad("Ghost", 3, ' '))
 	assert.Equal(t, "Ghost", Pad("Ghost", 5, ' '))
