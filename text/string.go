@@ -120,6 +120,7 @@ func OverrideRuneWidthEastAsianWidth(val bool) {
 //	Pad("Ghost", 5, ' ') == "Ghost"
 //	Pad("Ghost", 7, ' ') == "Ghost  "
 //	Pad("Ghost", 10, '.') == "Ghost....."
+//	Pad("Ghost", 9, '界') == "Ghost界界"
 func Pad(str string, maxLen int, paddingChar rune) string {
 	strLen := StringWidthWithoutEscSequences(str)
 	if strLen < maxLen {
