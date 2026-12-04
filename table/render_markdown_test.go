@@ -89,6 +89,26 @@ func TestTable_RenderMarkdown_Padded(t *testing.T) {
 _A Song of Ice and Fire_`)
 }
 
+func TestTable_RenderMarkdown_Padded_EscapedContent(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(Row{"Name", "Value"})
+	tw.AppendRows([]Row{
+		{"a", "x"},
+		{"one|two|three", "y"},
+		{"multi\nline", "z"},
+	})
+	tw.Style().Markdown.PadContent = true
+
+	// the column widths are measured on the content as it gets rendered,
+	// with "|" escaped and new-lines replaced with "<br/>"
+	compareOutput(t, tw.RenderMarkdown(), `
+| Name            | Value |
+| --------------- | ----- |
+| a               | x     |
+| one\|two\|three | y     |
+| multi<br/>line  | z     |`)
+}
+
 func TestTable_RenderMarkdown_Padded_AutoIndex(t *testing.T) {
 	tw := NewWriter()
 	for rowIdx := 0; rowIdx < 10; rowIdx++ {
