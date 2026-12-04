@@ -64,6 +64,10 @@ func (t *Table) extractMaxColumnLengths(rows []rowStr, hint renderHint) {
 func (t *Table) extractMaxColumnLengthsFromRow(row rowStr, mci mergedColumnIndices) {
 	for colIdx := 0; colIdx < len(row); colIdx++ {
 		colStr := row[colIdx]
+		if t.renderMode == renderModeMarkdown {
+			// measure the content as it gets rendered, escaped and on one line
+			colStr = markdownEscape(colStr)
+		}
 		maxColWidth := t.getColumnWidthMax(colIdx)
 		if maxColWidth > 0 && strings.Contains(colStr, "\n") {
 			// the enforcer may join the lines of the text while wrapping it,
