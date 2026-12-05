@@ -63,6 +63,9 @@ func expandHyperlinkTabs(str string) string {
 	if !strings.ContainsRune(str, '\t') {
 		return str
 	}
+	if !strings.ContainsRune(str, EscapeStartRune) {
+		return strings.ReplaceAll(str, "\t", "    ")
+	}
 	var out strings.Builder
 	for len(str) > 0 {
 		token, rest, escape := hyperlinkToken(str)
@@ -143,6 +146,9 @@ func (w *hyperlinkWrapper) newline(pad bool) {
 }
 
 func hyperlinkParagraphs(str, separator string) []string {
+	if !strings.ContainsRune(str, EscapeStartRune) {
+		return strings.Split(str, separator)
+	}
 	var paragraphs []string
 	var paragraph strings.Builder
 	for len(str) > 0 {
@@ -157,6 +163,28 @@ func hyperlinkParagraphs(str, separator string) []string {
 		}
 	}
 	return append(paragraphs, paragraph.String())
+}
+
+// escapeWords splits only on visible delimiters, retaining every escape byte.
+func escapeWords(text string, split func(rune) bool) ([]string, int) {
+	var words []string
+	start, numSpaces := 0, 0
+	for idx := 0; idx < len(text); {
+		token, _, escape := hyperlinkToken(text[idx:])
+		r, _ := utf8.DecodeRuneInString(token)
+		if !escape && split(r) {
+			numSpaces++
+			if idx > start {
+				words = append(words, text[start:idx])
+			}
+			start = idx + len(token)
+		}
+		idx += len(token)
+	}
+	if start < len(text) {
+		words = append(words, text[start:])
+	}
+	return words, numSpaces
 }
 
 func hyperlinkTarget(token string) (uri, end string, complete bool) {

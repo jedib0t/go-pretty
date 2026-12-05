@@ -259,6 +259,28 @@ Xavier yelling Zap!`
 	// Line #10: 'yelling Zap!'
 }
 
+func TestWrap_EscapePayloadWhitespace(t *testing.T) {
+	for _, wrapper := range []struct {
+		name string
+		wrap func(string, int) string
+	}{
+		{"hard", WrapHard}, {"soft", WrapSoft}, {"text", WrapText},
+	} {
+		for _, sequence := range []struct{ name, start, end string }{
+			{"OSC BEL", "\x1b]0;", "\a"},
+			{"OSC ST", "\x1b]0;", "\x1b\\"},
+			{"DCS", "\x1bP", "\x1b\\"},
+		} {
+			for _, payload := range []string{"a b", "a\tb", "a\n\nb"} {
+				t.Run(wrapper.name+"/"+sequence.name+"/"+fmt.Sprintf("%q", payload), func(t *testing.T) {
+					prefix := sequence.start + payload + sequence.end
+					assert.Equal(t, prefix+"abcd\nefgh", wrapper.wrap(prefix+"abcdefgh", 4))
+				})
+			}
+		}
+	}
+}
+
 func TestWrapSoft(t *testing.T) {
 	assert.Equal(t, "", WrapSoft("Ghost", 0))
 	assert.Equal(t, "G\nh\no\ns\nt", WrapSoft("Ghost", 1))
