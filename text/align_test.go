@@ -117,6 +117,30 @@ func TestAlign_Apply_ColoredText(t *testing.T) {
 	assert.Equal(t, "            \x1b[33m\x1b[0m", AlignRight.Apply("\x1b[33m\x1b[0m", 12))
 }
 
+func TestAlign_Apply_EscapeSequenceSpaces(t *testing.T) {
+	for _, test := range []struct {
+		name, prefix string
+	}{
+		{"OSC BEL", "\x1b]0;my title\a"},
+		{"OSC ST", "\x1b]0;my title\x1b\\"},
+		{"DCS", "\x1bPsome data\x1b\\"},
+		{"SGR control", "\x1b[31m"},
+		{"plain control", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			assert.Equal(t, test.prefix+"one     two", AlignJustify.Apply(test.prefix+"one two", 11))
+		})
+	}
+	t.Run("hyperlink", func(t *testing.T) {
+		url := "http://a.test/a b"
+		assert.Equal(t, Hyperlink(url, "one     two"), AlignJustify.Apply(Hyperlink(url, "one two"), 11))
+	})
+	t.Run("title only", func(t *testing.T) {
+		title := "\x1b]0;my title\a"
+		assert.Equal(t, title+"    ", AlignJustify.Apply(title, 4))
+	})
+}
+
 func ExampleAlign_HTMLProperty() {
 	fmt.Printf("AlignDefault: '%s'\n", AlignDefault.HTMLProperty())
 	fmt.Printf("AlignLeft   : '%s'\n", AlignLeft.HTMLProperty())
