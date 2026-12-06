@@ -23,6 +23,26 @@ func TestTable_sortRows_MissingCells(t *testing.T) {
 	assert.Equal(t, []int{1, 3, 0, 2}, table.getSortedRowIndices())
 }
 
+func TestTable_sortRows_KeepsOrderOfEqualRows(t *testing.T) {
+	table := Table{}
+	var expected []int
+	for idx := 0; idx < 40; idx++ {
+		table.AppendRow(Row{idx, idx % 2})
+	}
+	for idx := 0; idx < 40; idx += 2 {
+		expected = append(expected, idx)
+	}
+	for idx := 1; idx < 40; idx += 2 {
+		expected = append(expected, idx)
+	}
+	table.SetStyle(StyleDefault)
+	table.initForRenderRows()
+
+	// rows with the same value in column #2 must keep their original order
+	table.SortBy([]SortBy{{Number: 2, Mode: Asc}})
+	assert.Equal(t, expected, table.getSortedRowIndices())
+}
+
 func TestTable_sortRows_InvalidMode(t *testing.T) {
 	table := Table{}
 	table.AppendRows([]Row{

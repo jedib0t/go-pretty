@@ -237,6 +237,7 @@ func (t *Table) Pager(opts ...PagerOption) Pager {
 	t.Style().Box.PageSeparator = tempPageSep
 	// render
 	t.pager.pages = strings.Split(t.Render(), tempPageSep)
+	t.pager.index = 0
 
 	return &t.pager
 }
@@ -824,9 +825,14 @@ func (t *Table) estimatedRenderLength() int {
 func (t *Table) render(out *strings.Builder) string {
 	outStr := out.String()
 	if t.suppressTrailingSpaces {
+		isTrailingSpace := unicode.IsSpace
+		if t.renderMode == renderModeTSV {
+			// A trailing tab separates an empty field from the one before it.
+			isTrailingSpace = func(r rune) bool { return r != '\t' && unicode.IsSpace(r) }
+		}
 		var trimmed []string
 		for _, line := range strings.Split(outStr, "\n") {
-			trimmed = append(trimmed, strings.TrimRightFunc(line, unicode.IsSpace))
+			trimmed = append(trimmed, strings.TrimRightFunc(line, isTrailingSpace))
 		}
 		outStr = strings.Join(trimmed, "\n")
 	}
