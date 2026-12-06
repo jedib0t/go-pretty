@@ -72,7 +72,9 @@ func (t *Table) getSortedRowIndices() []int {
 
 	if len(t.sortBy) > 0 {
 		parsedSortBy := t.parseSortBy(t.sortBy)
-		sort.Slice(sortedIndices, func(i, j int) bool {
+		// use a stable sort so that rows that compare equal keep the order in
+		// which they were appended
+		sort.SliceStable(sortedIndices, func(i, j int) bool {
 			isEqual, isLess := false, false
 			realI, realJ := sortedIndices[i], sortedIndices[j]
 			for _, sortBy := range parsedSortBy {

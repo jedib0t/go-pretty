@@ -237,6 +237,7 @@ func (t *Table) Pager(opts ...PagerOption) Pager {
 	t.Style().Box.PageSeparator = tempPageSep
 	// render
 	t.pager.pages = strings.Split(t.Render(), tempPageSep)
+	t.pager.index = 0
 
 	return &t.pager
 }
