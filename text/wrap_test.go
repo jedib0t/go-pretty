@@ -62,7 +62,7 @@ func TestWrapHard(t *testing.T) {
 	assert.Equal(t, "\x1b[33mJon\x1b[0m\nSno\nw", WrapHard("\x1b[33mJon\x1b[0m\nSnow\n", 3))
 	assert.Equal(t, "\x1b[33mJon\x1b[0m\n\x1b[33mSno\x1b[0m\n\x1b[33mw\x1b[0m", WrapHard("\x1b[33mJon Snow\x1b[0m", 3))
 	assert.Equal(t, "\x1b[33mJon\x1b[0m\n\x1b[33mSno\x1b[0m\n\x1b[33mw\x1b[0m", WrapHard("\x1b[33mJon Snow\n", 3))
-	assert.Equal(t, "\x1b[33mJon\x1b[0m\n\x1b[33mSno\x1b[0m\n\x1b[33mw \x1b[0m", WrapHard("\x1b[33mJon Snow\n\x1b[0m", 3))
+	assert.Equal(t, "\x1b[33mJon\x1b[0m\n\x1b[33mSno\x1b[0m\n\x1b[33mw\x1b[0m", WrapHard("\x1b[33mJon Snow\n\x1b[0m", 3))
 
 	assert.Equal(t, textTable, WrapHard(textTable, 27))
 	assert.Equal(t, expectedUnBold, WrapHard(textUnBold, 23))
@@ -299,7 +299,7 @@ func TestWrapSoft(t *testing.T) {
 	assert.Equal(t, "\x1b[33mJon\x1b[0m\nSno\nw", WrapSoft("\x1b[33mJon\x1b[0m\nSnow\n", 3))
 	assert.Equal(t, "\x1b[33mJon\x1b[0m\n\x1b[33mSno\x1b[0m\n\x1b[33mw\x1b[0m", WrapSoft("\x1b[33mJon Snow\x1b[0m", 3))
 	assert.Equal(t, "\x1b[33mJon\x1b[0m\n\x1b[33mSno\x1b[0m\n\x1b[33mw\x1b[0m", WrapSoft("\x1b[33mJon Snow\n", 3))
-	assert.Equal(t, "\x1b[33mJon\x1b[0m\n\x1b[33mSno\x1b[0m\n\x1b[33mw \x1b[0m", WrapSoft("\x1b[33mJon Snow\n\x1b[0m", 3))
+	assert.Equal(t, "\x1b[33mJon\x1b[0m\n\x1b[33mSno\x1b[0m\n\x1b[33mw\x1b[0m", WrapSoft("\x1b[33mJon Snow\n\x1b[0m", 3))
 	assert.Equal(t, "\x1b[33mJon \x1b[0m\n\x1b[33mSnow\x1b[0m", WrapSoft("\x1b[33mJon Snow\x1b[0m", 4))
 	assert.Equal(t, "\x1b[33mJon \x1b[0m\n\x1b[33mSnow\x1b[0m\n\x1b[33m???\x1b[0m", WrapSoft("\x1b[33mJon Snow???\x1b[0m", 4))
 
@@ -353,4 +353,43 @@ func TestWrapText(t *testing.T) {
 	assert.Equal(t, expectedUnBold, WrapText(textUnBold, 23))
 	assert.Equal(t, expectedWide, WrapHard(textWide, 10))
 	assert.Equal(t, expectedWideColored, WrapHard(textWideColored, 10))
+}
+
+func TestWrap_EscSeqsBetweenSpaces(t *testing.T) {
+	// escape sequences with whitespace around them have no width, and must
+	// not leave the wrapped text with spaces (or lines) that the same text
+	// without the escape sequences would not have
+	wrappers := map[string]func(string, int) string{
+		"WrapHard": WrapHard,
+		"WrapSoft": WrapSoft,
+		"WrapText": WrapText,
+	}
+	for _, str := range []string{
+		"one \x1b[31m two three",
+		"one  \x1b[1m \x1b[31m  two three",
+		"\x1b[31m one two three",
+		"one two three \x1b[0m",
+		"\x1b[31mone two three \x1b[0m",
+		"\x1b[31mone \x1b[0m two \x1b[32m three \x1b[0m",
+		"one two \x1b[31m\n\x1b[0m three",
+		"one \x1b]0;a title\a two three",
+		"one two three \x1b]0;a title\a",
+		"\x1b[2 q one \x1b[31m two three \x1b[0m",
+		"世long\x1b[31mword  x \x1b[31m \x1b[31m界b\x1b[31me\x1b[31m\u0301\x1b[1;38;5;208m ",
+	} {
+		for name, wrap := range wrappers {
+			for wrapLen := 1; wrapLen <= 14; wrapLen++ {
+				assert.Equal(t, wrap(StripEscape(str), wrapLen), StripEscape(wrap(str, wrapLen)),
+					"%s(%q, %d)", name, str, wrapLen)
+			}
+		}
+	}
+
+	// the escape sequences go with the word that follows them ...
+	assert.Equal(t, "one\n\x1b[31mtwo\x1b[0m", WrapSoft("one \x1b[31m two", 3))
+	assert.Equal(t, "one \x1b[31mt\x1b[0m\n\x1b[31mwo\x1b[0m", WrapHard("one \x1b[31m two", 5))
+	// ... or with the last word, when none follows
+	assert.Equal(t, "abcde\x1b[0m", WrapHard("abcde \x1b[0m", 5))
+	assert.Equal(t, "abcde\x1b[0m", WrapSoft("abcde \x1b[0m", 5))
+	assert.Equal(t, "\x1b[31mfoo \x1b[0m\n\x1b[31mbar\x1b[0m", WrapSoft("\x1b[31mfoo bar \x1b[0m", 4))
 }
