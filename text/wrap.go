@@ -2,7 +2,6 @@ package text
 
 import (
 	"strings"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -18,7 +17,7 @@ func WrapHard(str string, wrapLen int) string {
 	if strings.Contains(str, escapeStartConcealOSI) {
 		return wrapHyperlinks(str, wrapLen, false, false)
 	}
-	str = expandHyperlinkTabs(str)
+	str = expandTabs(str)
 	sLen := StringWidthWithoutEscSequences(str)
 	if sLen <= wrapLen {
 		return str
@@ -26,7 +25,7 @@ func WrapHard(str string, wrapLen int) string {
 
 	out := &strings.Builder{}
 	out.Grow(sLen + (sLen / wrapLen))
-	for idx, paragraph := range hyperlinkParagraphs(str, "\n\n") {
+	for idx, paragraph := range splitParagraphs(str, "\n\n") {
 		if idx > 0 {
 			out.WriteString("\n\n")
 		}
@@ -49,7 +48,7 @@ func WrapSoft(str string, wrapLen int) string {
 	if strings.Contains(str, escapeStartConcealOSI) {
 		return wrapHyperlinks(str, wrapLen, true, false)
 	}
-	str = expandHyperlinkTabs(str)
+	str = expandTabs(str)
 	sLen := StringWidthWithoutEscSequences(str)
 	if sLen <= wrapLen {
 		return str
@@ -57,7 +56,7 @@ func WrapSoft(str string, wrapLen int) string {
 
 	out := &strings.Builder{}
 	out.Grow(sLen + (sLen / wrapLen))
-	for idx, paragraph := range hyperlinkParagraphs(str, "\n\n") {
+	for idx, paragraph := range splitParagraphs(str, "\n\n") {
 		if idx > 0 {
 			out.WriteString("\n\n")
 		}
@@ -79,7 +78,7 @@ func WrapText(str string, wrapLen int) string {
 	if strings.Contains(str, escapeStartConcealOSI) {
 		return wrapHyperlinks(str, wrapLen, false, true)
 	}
-	str = expandHyperlinkTabs(str)
+	str = expandTabs(str)
 	sLen := StringWidthWithoutEscSequences(str)
 	if sLen <= wrapLen {
 		return str
@@ -87,7 +86,7 @@ func WrapText(str string, wrapLen int) string {
 
 	out := &strings.Builder{}
 	out.Grow(sLen + (sLen / wrapLen))
-	for idx, line := range hyperlinkParagraphs(str, "\n") {
+	for idx, line := range splitParagraphs(str, "\n") {
 		if idx > 0 {
 			out.WriteString("\n")
 		}
@@ -214,12 +213,7 @@ func terminateOutput(lastSeenEscSeq string, out *strings.Builder) {
 func wrapHard(paragraph string, wrapLen int, out *strings.Builder) {
 	esp := EscSeqParser{}
 	lineLen, lastSeenEscSeq := 0, ""
-	var words []string
-	if strings.ContainsRune(paragraph, EscapeStartRune) {
-		words, _ = escapeWords(paragraph, unicode.IsSpace)
-	} else {
-		words = strings.Fields(paragraph)
-	}
+	words := fieldsWithEscSeqs(paragraph)
 	for wordIdx, word := range words {
 		if openEscSeq := esp.ParseString(word); openEscSeq != "" {
 			lastSeenEscSeq = openEscSeq
@@ -248,12 +242,7 @@ func wrapHard(paragraph string, wrapLen int, out *strings.Builder) {
 func wrapSoft(paragraph string, wrapLen int, out *strings.Builder) {
 	esp := EscSeqParser{}
 	lineLen, lastSeenEscSeq := 0, ""
-	var words []string
-	if strings.ContainsRune(paragraph, EscapeStartRune) {
-		words, _ = escapeWords(paragraph, unicode.IsSpace)
-	} else {
-		words = strings.Fields(paragraph)
-	}
+	words := fieldsWithEscSeqs(paragraph)
 	for wordIdx, word := range words {
 		if openEscSeq := esp.ParseString(word); openEscSeq != "" {
 			lastSeenEscSeq = openEscSeq

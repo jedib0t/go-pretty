@@ -137,7 +137,7 @@ func justifyText(text string, textLength int, maxLength int) string {
 	// split the text into individual words
 	var words []string
 	numSpaces := 0
-	if strings.ContainsRune(text, EscapeStartRune) {
+	if escSeqsMayHoldSpace(text) {
 		words, numSpaces = escapeWords(text, func(r rune) bool { return r == ' ' })
 	} else {
 		words = Filter(strings.Split(text, " "), func(item string) bool { return item != "" })
