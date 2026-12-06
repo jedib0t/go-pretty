@@ -354,3 +354,14 @@ func TestWrapText(t *testing.T) {
 	assert.Equal(t, expectedWide, WrapHard(textWide, 10))
 	assert.Equal(t, expectedWideColored, WrapHard(textWideColored, 10))
 }
+
+func TestWrapText_ANSIEscapeBetweenSpaces(t *testing.T) {
+	plain := "世longword  x  界be\u0301 "
+	escaped := "世long\x1b[31mword  x \x1b[31m \x1b[31m界b\x1b[31me\x1b[31m\u0301\x1b[1;38;5;208m "
+
+	wrapped := WrapText(escaped, 9)
+
+	assert.Equal(t, WrapText(plain, 9), StripEscape(wrapped))
+	assert.Contains(t, wrapped, "\x1b[31m")
+	assert.Contains(t, wrapped, "\x1b[1;38;5;208m")
+}

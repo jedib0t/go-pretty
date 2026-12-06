@@ -85,11 +85,48 @@ func splitParagraphs(str, separator string) []string {
 // fieldsWithEscSeqs is strings.Fields for text with escape sequences in it: it
 // does not split at whitespace inside an escape sequence.
 func fieldsWithEscSeqs(str string) []string {
-	if !escSeqsMayHoldSpace(str) {
+	if !strings.ContainsRune(str, EscapeStartRune) {
 		return strings.Fields(str)
 	}
+	if !escSeqsMayHoldSpace(str) {
+		return mergeEscSeqOnlyFields(strings.Fields(str))
+	}
 	words, _ := escapeWords(str, unicode.IsSpace)
-	return words
+	return mergeEscSeqOnlyFields(words)
+}
+
+// mergeEscSeqOnlyFields attaches fields that contain nothing but escape
+// sequences to the field that follows them. Zero-width sequences between two
+// separators would otherwise become words of their own, and joining those words
+// with spaces adds spaces that were not in the visible text. A trailing
+// escape-only field is kept as a field of its own.
+func mergeEscSeqOnlyFields(words []string) []string {
+	merged := words[:0]
+	var pending string
+	for _, word := range words {
+		if escSeqOnly(word) {
+			pending += word
+			continue
+		}
+		merged = append(merged, pending+word)
+		pending = ""
+	}
+	if pending != "" {
+		merged = append(merged, pending)
+	}
+	return merged
+}
+
+// escSeqOnly reports whether str consists solely of escape sequences.
+func escSeqOnly(str string) bool {
+	for len(str) > 0 {
+		_, rest, escape := escSeqToken(str)
+		if !escape || len(rest) >= len(str) {
+			return false
+		}
+		str = rest
+	}
+	return true
 }
 
 // escapeWords splits text at the runes for which split returns true, except for
