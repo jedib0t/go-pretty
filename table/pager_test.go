@@ -106,3 +106,44 @@ func TestPager(t *testing.T) {
 	p.Render()
 	compareOutput(t, expectedOutputP4, sb.String())
 }
+
+func TestPager_ResetIndexOnRebuild(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendRows([]Row{{"1"}, {"2"}, {"3"}, {"4"}})
+
+	p := tw.Pager(PageSize(1))
+	p.GoTo(4)
+	assert.Equal(t, 4, p.Location())
+
+	// Shrinking page count via a larger PageSize must reset index instead of panicking.
+	p = tw.Pager(PageSize(4))
+	assert.Equal(t, 1, p.Location())
+	var rendered string
+	assert.NotPanics(t, func() {
+		rendered = p.Render()
+		assert.Equal(t, rendered, p.Next())
+		assert.Equal(t, rendered, p.Prev())
+	})
+	compareOutput(t, tw.Render(), rendered)
+
+	// Shrinking page count via FilterBy must also reset index cleanly.
+	p = tw.Pager(PageSize(1))
+	p.GoTo(4)
+	tw.FilterBy([]FilterBy{{Number: 1, Operator: Equal, Value: "1"}})
+	p = tw.Pager(PageSize(1))
+	assert.Equal(t, 1, p.Location())
+	assert.NotPanics(t, func() {
+		compareOutput(t, tw.Render(), p.Render())
+	})
+
+	// Rebuilding after ResetRows must also reset index cleanly.
+	tw.FilterBy(nil)
+	p = tw.Pager(PageSize(1))
+	p.GoTo(3)
+	tw.ResetRows()
+	p = tw.Pager(PageSize(1))
+	assert.Equal(t, 1, p.Location())
+	assert.NotPanics(t, func() {
+		assert.Equal(t, "", p.Render())
+	})
+}
