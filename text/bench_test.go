@@ -30,6 +30,22 @@ func BenchmarkAlign_Apply(b *testing.B) {
 	}
 }
 
+func BenchmarkColors_EscapeSeq(b *testing.B) {
+	colors := Colors{FgHiBlue, BgBlack, Bold, Fg256Color(208)}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		benchResultStr = colors.EscapeSeq()
+	}
+}
+
+func BenchmarkColors_Sprint(b *testing.B) {
+	colors := Colors{FgHiBlue, BgBlack, Bold}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		benchResultStr = colors.Sprint(" Jon Snow ")
+	}
+}
+
 func BenchmarkEscSeqParser_Consume(b *testing.B) {
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {

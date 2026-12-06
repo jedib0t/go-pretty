@@ -72,6 +72,17 @@ func BenchmarkTable_RenderLarge(b *testing.B) {
 	}
 }
 
+func BenchmarkTable_RenderLargeColored(b *testing.B) {
+	tw := benchGenerateTable(1000, 10)
+	tw.SetStyle(StyleColoredBright)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		benchResultStr = tw.Render()
+	}
+}
+
 func BenchmarkTable_Filter_RegexMatch(b *testing.B) {
 	tw := benchGenerateTable(1000, 3)
 	tw.FilterBy([]FilterBy{
