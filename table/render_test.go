@@ -1891,6 +1891,19 @@ func TestTable_Render_SuppressEmptyColumns(t *testing.T) {
 	}, "\n"))
 }
 
+func TestTable_Render_SuppressEmptyColumns_EmptyFirstCell(t *testing.T) {
+	for _, direction := range []text.Direction{text.Default, text.LeftToRight} {
+		tw := NewWriter()
+		tw.AppendRow(Row{"a", ""})
+		tw.AppendRow(Row{"b", "DATA"})
+		tw.SuppressEmptyColumns()
+		tw.Style().Format.Direction = direction
+		// a column that is empty in the first row but not in a later one
+		// must be kept, even with the direction modifier in every cell
+		assert.Contains(t, tw.Render(), "DATA", "direction=%v", direction)
+	}
+}
+
 func TestTable_Render_TableWithinTable(t *testing.T) {
 	twInner := NewWriter()
 	twInner.AppendHeader(testHeader)
