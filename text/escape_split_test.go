@@ -41,6 +41,44 @@ func TestExpandTabs(t *testing.T) {
 	assert.Equal(t, "\x1b]0;a\tb\aone    two", expandTabs("\x1b]0;a\tb\aone\ttwo"))
 }
 
+func TestFieldsWithEscSeqs(t *testing.T) {
+	for _, test := range []struct {
+		str  string
+		want []string
+	}{
+		{"", []string{}},
+		{" \t\n ", []string{}},
+		{"one  two\nthree", []string{"one", "two", "three"}},
+		// plain CSI sequences
+		{"\x1b[31mone\x1b[0m two", []string{"\x1b[31mone\x1b[0m", "two"}},
+		{"one \x1b[31m two", []string{"one", "\x1b[31mtwo"}},
+		{"one \x1b[1m \x1b[31m\x1b[4m two", []string{"one", "\x1b[1m\x1b[31m\x1b[4mtwo"}},
+		{"\x1b[31m one two", []string{"\x1b[31mone", "two"}},
+		{"one two \x1b[0m", []string{"one", "two\x1b[0m"}},
+		{"one \x1b[31m two \x1b[1m \x1b[0m", []string{"one", "\x1b[31mtwo\x1b[1m\x1b[0m"}},
+		{" \x1b[31m \x1b[0m ", []string{"\x1b[31m\x1b[0m"}},
+		{"one \x1b[12", []string{"one\x1b[12"}},
+		{"one \x1b", []string{"one\x1b"}},
+		{"one \x1b[31m\x1b", []string{"one\x1b[31m\x1b"}},
+		// escape sequences that may have whitespace in them
+		{"\x1b]0;a title\aone two", []string{"\x1b]0;a title\aone", "two"}},
+		{"one \x1b]0;a title\a two", []string{"one", "\x1b]0;a title\atwo"}},
+		{"one \x1b[2 q \x1b[31m  two", []string{"one", "\x1b[2 q\x1b[31mtwo"}},
+		{"\x1b]0;a title\a one two", []string{"\x1b]0;a title\aone", "two"}},
+		{"one two \x1b]0;a title\a", []string{"one", "two\x1b]0;a title\a"}},
+		{"one two \x1b]0;a title\a \x1b[0m ", []string{"one", "two\x1b]0;a title\a\x1b[0m"}},
+		{" \x1b]0;a title\a \x1b[0m ", []string{"\x1b]0;a title\a\x1b[0m"}},
+		{"\x1b]0;a title\a ", []string{"\x1b]0;a title\a"}},
+	} {
+		got := fieldsWithEscSeqs(test.str)
+		if len(test.want) == 0 {
+			assert.Empty(t, got, "%q", test.str)
+			continue
+		}
+		assert.Equal(t, test.want, got, "%q", test.str)
+	}
+}
+
 func TestEscapeSplit_SequencesWithSpaces(t *testing.T) {
 	for _, prefix := range []string{
 		"\x1b[2 q",

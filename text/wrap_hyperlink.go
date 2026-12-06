@@ -2,7 +2,6 @@ package text
 
 import (
 	"strings"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -40,7 +39,7 @@ func wrapHyperlinks(str string, width int, soft, keepNewlines bool) string {
 }
 
 func (w *hyperlinkWrapper) paragraph(paragraph string, soft bool) {
-	words := hyperlinkWords(paragraph)
+	words := escSeqFields(paragraph)
 	for idx, word := range words {
 		spacing := 0
 		if w.lineLen > 0 {
@@ -137,37 +136,6 @@ func hyperlinkTarget(token string) (uri, end string, complete bool) {
 	payload := strings.TrimSuffix(strings.TrimPrefix(token, escapeStartConcealOSI), end)
 	_, uri, complete = strings.Cut(payload, ";")
 	return
-}
-
-// Keep escape sequences intact while finding word boundaries, including spaces
-// in OSC parameters. Only visible whitespace separates words.
-func hyperlinkWords(str string) []string {
-	var words []string
-	var word strings.Builder
-	visible := false
-	for len(str) > 0 {
-		token, rest, escape := escSeqToken(str)
-		str = rest
-		r, _ := utf8.DecodeRuneInString(token)
-		if !escape && unicode.IsSpace(r) {
-			if visible {
-				words = append(words, word.String())
-				word.Reset()
-				visible = false
-			}
-		} else {
-			word.WriteString(token)
-			visible = visible || !escape
-		}
-	}
-	if word.Len() > 0 {
-		if !visible && len(words) > 0 {
-			words[len(words)-1] += word.String()
-		} else {
-			words = append(words, word.String())
-		}
-	}
-	return words
 }
 
 func hyperlinkWordWidth(word string) int {

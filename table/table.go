@@ -827,8 +827,7 @@ func (t *Table) render(out *strings.Builder) string {
 	if t.suppressTrailingSpaces {
 		isTrailingSpace := unicode.IsSpace
 		if t.renderMode == renderModeTSV {
-			// A trailing tab separates an empty field from the one before it.
-			isTrailingSpace = func(r rune) bool { return r != '\t' && unicode.IsSpace(r) }
+			isTrailingSpace = tsvIsTrailingSpace
 		}
 		var trimmed []string
 		for _, line := range strings.Split(outStr, "\n") {

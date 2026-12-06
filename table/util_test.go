@@ -168,3 +168,12 @@ func Test_objIsSlice(t *testing.T) {
 	assert.False(t, objIsSlice(&Table{}))
 	assert.False(t, objIsSlice(nil))
 }
+
+func Test_tsvIsTrailingSpace(t *testing.T) {
+	for _, r := range " \n\r\v\f\u00a0" {
+		assert.True(t, tsvIsTrailingSpace(r), "%q", r)
+	}
+	for _, r := range "\ta0-" {
+		assert.False(t, tsvIsTrailingSpace(r), "%q", r)
+	}
+}
