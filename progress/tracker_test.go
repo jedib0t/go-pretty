@@ -2,7 +2,6 @@ package progress
 
 import (
 	"fmt"
-	"math"
 	"sync"
 	"testing"
 	"time"
@@ -62,14 +61,35 @@ func TestTracker_ETA_FractionalPercent(t *testing.T) {
 	}
 }
 
+func TestTracker_ETA_MinETA(t *testing.T) {
+	// the minimum ETA (set on the overall tracker) holds even when there is
+	// nothing to estimate from
+	tracker := Tracker{Total: 1000}
+	tracker.start()
+	tracker.minETA = time.Minute
+	tracker.timeStart = time.Now().Add(-time.Hour)
+	assert.Equal(t, time.Minute, tracker.ETA())
+
+	// ... and when the estimate is lower than it
+	tracker.Increment(999)
+	assert.Equal(t, time.Minute, tracker.ETA())
+
+	// ... but not when the estimate is higher than it
+	tracker.SetValue(500)
+	tracker.timeStart = time.Now().Add(-time.Hour)
+	assert.InEpsilon(t, time.Hour.Seconds(), tracker.ETA().Seconds(), 0.01)
+}
+
 func TestTracker_ETA_TooLong(t *testing.T) {
-	// an estimate that does not fit in a time.Duration is capped
+	// an estimate that does not fit in a time.Duration is as good as none
 	tracker := Tracker{Total: 1_000_000_000_000_000_000}
 	tracker.start()
 	tracker.Increment(1)
 	tracker.timeStart = time.Now().Add(-time.Hour)
+	assert.Equal(t, time.Duration(0), tracker.ETA())
 
-	assert.Equal(t, time.Duration(math.MaxInt64), tracker.ETA())
+	tracker.minETA = time.Minute
+	assert.Equal(t, time.Minute, tracker.ETA())
 }
 
 func TestTracker_ETA_UnknownTotal(t *testing.T) {
@@ -77,8 +97,10 @@ func TestTracker_ETA_UnknownTotal(t *testing.T) {
 	tracker.start()
 	tracker.Increment(1_000_000)
 	tracker.timeStart = time.Now().Add(-time.Minute)
-
 	assert.Equal(t, time.Duration(0), tracker.ETA())
+
+	tracker.minETA = time.Minute
+	assert.Equal(t, time.Minute, tracker.ETA())
 }
 
 func TestTracker_Increment(t *testing.T) {

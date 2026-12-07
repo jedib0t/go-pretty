@@ -1067,6 +1067,62 @@ func TestProgress_RenderWithSortByIndex(t *testing.T) {
 	showOutputOnFailure(t, out)
 }
 
+func TestProgress_OverallTracker_ETA(t *testing.T) {
+	// with a single tracker at a steady rate of 1 unit per second, the overall
+	// ETA is the same as the ETA of the tracker: the number of units that are
+	// left, in seconds; the progress of the tracker must not be rounded down
+	// to a whole percent when adding it to the overall progress
+	for _, keepTrackersTogether := range []bool{false, true} {
+		for _, value := range []int64{5, 19, 150, 995} {
+			t.Run(fmt.Sprintf("together=%v/%d of 1000", keepTrackersTogether, value), func(t *testing.T) {
+				pw := Progress{}
+				pw.initForRender()
+
+				tracker := &Tracker{Total: 1000}
+				pw.AppendTracker(tracker)
+				tracker.Increment(value)
+				timeStart := time.Now().Add(-time.Duration(value) * time.Second)
+				tracker.timeStart = timeStart
+				pw.overallTracker.timeStart = timeStart
+
+				if keepTrackersTogether {
+					pw.extractAllTrackersInOrder()
+				} else {
+					pw.extractDoneAndActiveTrackers()
+				}
+
+				expected := time.Duration(1000-value) * time.Second
+				assert.InEpsilon(t, expected.Seconds(), tracker.ETA().Seconds(), 0.01)
+				assert.InEpsilon(t, expected.Seconds(), pw.overallTracker.ETA().Seconds(), 0.01)
+			})
+		}
+	}
+}
+
+func TestProgress_OverallTracker_ETA_ManyTrackers(t *testing.T) {
+	// done trackers count in full, and active ones by how far along they are
+	pw := Progress{}
+	pw.initForRender()
+
+	timeStart := time.Now().Add(-time.Minute)
+	for _, value := range []int64{1000, 1000, 15, 5} {
+		tracker := &Tracker{Total: 1000}
+		pw.AppendTracker(tracker)
+		tracker.Increment(value)
+		tracker.timeStart = timeStart
+	}
+	pw.overallTracker.timeStart = timeStart
+	pw.extractDoneAndActiveTrackers()
+
+	// 2020 of 4000 units done in a minute
+	expected := time.Minute.Seconds() * 1980 / 2020
+	// ... but the slowest tracker needs longer than that
+	expectedSlowest := time.Minute.Seconds() * 995 / 5
+	assert.InEpsilon(t, 50.5, pw.overallTracker.PercentDone(), 0.0001)
+	assert.Less(t, expected, expectedSlowest)
+	assert.InEpsilon(t, expectedSlowest, pw.overallTracker.ETA().Seconds(), 0.01)
+}
+
 func TestProgress_RenderWithSortByIndex_OutOfOrderCompletion(t *testing.T) {
 	renderOutput := outputWriter{}
 
