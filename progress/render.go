@@ -59,7 +59,7 @@ func (p *Progress) collectActiveTrackers() ([]*Tracker, int64, time.Duration) {
 		if !tracker.IsDone() || !tracker.RemoveOnCompletion {
 			allTrackers = append(allTrackers, tracker)
 			if !tracker.IsDone() {
-				activeTrackersProgress += int64(tracker.PercentDone())
+				activeTrackersProgress += tracker.overallProgress()
 				if eta := tracker.ETA(); eta > maxETA {
 					maxETA = eta
 				}
@@ -128,7 +128,7 @@ func (p *Progress) extractDoneAndActiveTrackers() ([]*Tracker, []*Tracker) {
 	for _, tracker := range p.trackersActive {
 		if !tracker.IsDone() {
 			trackersActive = append(trackersActive, tracker)
-			activeTrackersProgress += int64(tracker.PercentDone())
+			activeTrackersProgress += tracker.overallProgress()
 			if eta := tracker.ETA(); eta > maxETA {
 				maxETA = eta
 			}
@@ -140,7 +140,7 @@ func (p *Progress) extractDoneAndActiveTrackers() ([]*Tracker, []*Tracker) {
 	p.sortBy.Sort(trackersNewlyDone)
 	p.sortBy.Sort(trackersActive)
 
-	overallProgress := int64(lengthDone+len(trackersNewlyDone))*100 + activeTrackersProgress
+	overallProgress := int64(lengthDone+len(trackersNewlyDone))*overallTrackerUnits + activeTrackersProgress
 	p.overallTracker.setProgress(overallProgress, maxETA)
 	if len(trackersActive) == 0 {
 		p.overallTracker.MarkAsDone()
@@ -673,7 +673,7 @@ func (p *Progress) updateOverallTrackerProgress(allTrackers []*Tracker, activeTr
 			doneCount++
 		}
 	}
-	overallProgress := int64(doneCount)*100 + activeTrackersProgress
+	overallProgress := int64(doneCount)*overallTrackerUnits + activeTrackersProgress
 	p.overallTracker.setProgress(overallProgress, maxETA)
 	if len(allTrackers) > 0 && doneCount == len(allTrackers) {
 		p.overallTracker.MarkAsDone()

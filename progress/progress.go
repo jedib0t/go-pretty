@@ -22,6 +22,11 @@ var (
 	DefaultUpdateFrequency = time.Millisecond * 250
 )
 
+// overallTrackerUnits is what every tracker adds to the Total of the overall
+// tracker. It is much finer than a whole percent, so that the progress of a
+// tracker is not rounded down to one, which would skew the overall ETA.
+const overallTrackerUnits = 1_000_000
+
 // Progress helps track progress for one or more tasks.
 type Progress struct {
 	autoStop                 bool
@@ -84,7 +89,7 @@ func (p *Progress) AppendTracker(t *Tracker) {
 	if p.overallTracker == nil {
 		p.overallTracker = &Tracker{Total: 1}
 		if p.numTrackersExpected > 0 {
-			p.overallTracker.Total = p.numTrackersExpected * 100
+			p.overallTracker.Total = p.numTrackersExpected * overallTrackerUnits
 		}
 		p.overallTracker.start()
 	}
@@ -95,7 +100,7 @@ func (p *Progress) AppendTracker(t *Tracker) {
 	p.trackersInQueueMutex.Unlock()
 
 	// update the expected total progress since we are appending a new tracker
-	p.overallTracker.UpdateTotal(int64(p.Length()) * 100)
+	p.overallTracker.UpdateTotal(int64(p.Length()) * overallTrackerUnits)
 }
 
 // AppendTrackers appends one or more Trackers for tracking.

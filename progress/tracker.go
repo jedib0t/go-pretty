@@ -53,7 +53,9 @@ type Tracker struct {
 }
 
 // ETA returns the expected time of "arrival" or completion of this tracker. It
-// is an estimate and is not guaranteed.
+// is an estimate and is not guaranteed. It is zero when there is nothing to
+// estimate from (not started, no progress yet, or an unknown Total), or when
+// the estimate is too long to fit in a time.Duration.
 func (t *Tracker) ETA() time.Duration {
 	t.mutex.RLock()
 	defer t.mutex.RUnlock()
@@ -67,17 +69,19 @@ func (t *Tracker) ETA() time.Duration {
 		return t.ExpectedDuration - timeTaken
 	}
 
-	// use the fractional percentage, as truncating it to a whole number skews
-	// the estimate (1.9% done would be treated as 1% done)
-	// (a negative Total is turned into math.MaxInt64 to denote an unknown total,
-	// for which there is no meaningful estimate)
+	// there is nothing to estimate from without any progress, or with an
+	// unknown total (a negative Total is turned into math.MaxInt64 to denote
+	// that)
 	pDone := t.percentDoneWithoutLock()
 	if pDone <= 0 || t.Total == math.MaxInt64 {
-		return time.Duration(0)
+		return t.minETA
 	}
+	// use the fractional percentage, as truncating it to a whole number skews
+	// the estimate (1.9% done would be treated as 1% done)
 	etaFloat := float64(timeTaken) / pDone * (100 - pDone)
+	// an estimate that does not fit in a time.Duration is as good as none
 	if etaFloat >= math.MaxInt64 {
-		return time.Duration(math.MaxInt64)
+		return t.minETA
 	}
 	eta := time.Duration(etaFloat)
 	if eta < t.minETA {
@@ -254,6 +258,11 @@ func (t *Tracker) message() string {
 	t.mutex.RLock()
 	defer t.mutex.RUnlock()
 	return t.Message
+}
+
+// overallProgress returns the share of overallTrackerUnits that is done.
+func (t *Tracker) overallProgress() int64 {
+	return int64(t.PercentDone() * overallTrackerUnits / 100)
 }
 
 func (t *Tracker) start() {
