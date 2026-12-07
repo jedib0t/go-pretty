@@ -1,6 +1,8 @@
 package progress
 
 import (
+	"fmt"
+	"math"
 	"sync"
 	"testing"
 	"time"
@@ -31,6 +33,51 @@ func TestTracker_ETA(t *testing.T) {
 	tracker.Increment(50)
 	assert.NotEqual(t, time.Duration(0), tracker.ETA())
 	tracker.Increment(50)
+	assert.Equal(t, time.Duration(0), tracker.ETA())
+}
+
+func TestTracker_ETA_FractionalPercent(t *testing.T) {
+	// at a steady rate of 1 unit per second, the ETA is the number of units
+	// that are left, in seconds; the percentage done must not be truncated
+	// to a whole number when estimating it
+	for _, tc := range []struct {
+		value int64
+		total int64
+	}{
+		{value: 19, total: 1000},     // 1.9% done
+		{value: 5, total: 1000},      // 0.5% done
+		{value: 150, total: 10000},   // 1.5% done
+		{value: 995, total: 1000},    // 99.5% done
+		{value: 1, total: 1_000_000}, // 0.0001% done
+	} {
+		t.Run(fmt.Sprintf("%d of %d", tc.value, tc.total), func(t *testing.T) {
+			tracker := Tracker{Total: tc.total}
+			tracker.start()
+			tracker.Increment(tc.value)
+			tracker.timeStart = time.Now().Add(-time.Duration(tc.value) * time.Second)
+
+			expected := time.Duration(tc.total-tc.value) * time.Second
+			assert.InEpsilon(t, expected.Seconds(), tracker.ETA().Seconds(), 0.01)
+		})
+	}
+}
+
+func TestTracker_ETA_TooLong(t *testing.T) {
+	// an estimate that does not fit in a time.Duration is capped
+	tracker := Tracker{Total: 1_000_000_000_000_000_000}
+	tracker.start()
+	tracker.Increment(1)
+	tracker.timeStart = time.Now().Add(-time.Hour)
+
+	assert.Equal(t, time.Duration(math.MaxInt64), tracker.ETA())
+}
+
+func TestTracker_ETA_UnknownTotal(t *testing.T) {
+	tracker := Tracker{Total: -1}
+	tracker.start()
+	tracker.Increment(1_000_000)
+	tracker.timeStart = time.Now().Add(-time.Minute)
+
 	assert.Equal(t, time.Duration(0), tracker.ETA())
 }
 

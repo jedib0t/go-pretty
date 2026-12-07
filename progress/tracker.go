@@ -67,11 +67,19 @@ func (t *Tracker) ETA() time.Duration {
 		return t.ExpectedDuration - timeTaken
 	}
 
-	pDone := int64(t.percentDoneWithoutLock())
-	if pDone == 0 {
+	// use the fractional percentage, as truncating it to a whole number skews
+	// the estimate (1.9% done would be treated as 1% done)
+	// (a negative Total is turned into math.MaxInt64 to denote an unknown total,
+	// for which there is no meaningful estimate)
+	pDone := t.percentDoneWithoutLock()
+	if pDone <= 0 || t.Total == math.MaxInt64 {
 		return time.Duration(0)
 	}
-	eta := time.Duration((int64(timeTaken) / pDone) * (100 - pDone))
+	etaFloat := float64(timeTaken) / pDone * (100 - pDone)
+	if etaFloat >= math.MaxInt64 {
+		return time.Duration(math.MaxInt64)
+	}
+	eta := time.Duration(etaFloat)
 	if eta < t.minETA {
 		eta = t.minETA
 	}
