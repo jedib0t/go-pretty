@@ -14,9 +14,12 @@ all: test bench
 # Testing targets
 # ============================================================================
 
+# BENCHTIME is how long each benchmark runs (go test -benchtime); CI uses less
+BENCHTIME ?= 1s
+
 ## bench: Run all package benchmarks with memory stats; report saved to .benchprofile
 bench:
-	go test -bench=. -benchmem -run='^$$' ./list/ ./progress/ ./table/ ./text/ | tee .benchprofile
+	go test -bench=. -benchmem -benchtime=$(BENCHTIME) -run='^$$' ./list/ ./progress/ ./table/ ./text/ | tee .benchprofile
 	@echo "\nBenchmark report saved to .benchprofile"
 
 ## test: Run tests with coverage (runs fmt, vet, lint, and cyclo first)
