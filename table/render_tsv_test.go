@@ -189,18 +189,6 @@ First Name	Last Name	Salary
 	}
 }
 
-func TestTable_RenderTSV_SuppressTrailingSpaces(t *testing.T) {
-	tw := NewWriter()
-	tw.SuppressTrailingSpaces()
-	tw.AppendRows([]Row{
-		{"a", "b ", ""},
-		{"c"},
-		{},
-		{"d", "e", "f  "},
-	})
-	assert.Equal(t, "a\tb \t\nc\t\t\n\t\t\nd\te\tf", tw.RenderTSV())
-}
-
 func TestTable_RenderTSV_EmptyFields(t *testing.T) {
 	// TSV has no quoting, so a lone empty field is an empty line; parse the
 	// output the way a plain TSV reader would
@@ -225,4 +213,16 @@ func TestTable_RenderTSV_EmptyFields(t *testing.T) {
 
 	tw.SetAutoIndex(true)
 	assert.Equal(t, "title\n\tA\n1\t\n2\tvalue\n3\t\ncaption", tw.RenderTSV())
+}
+
+func TestTable_RenderTSV_SuppressTrailingSpaces(t *testing.T) {
+	tw := NewWriter()
+	tw.SuppressTrailingSpaces()
+	tw.AppendRows([]Row{
+		{"a", "b ", ""},
+		{"c"},
+		{},
+		{"d", "e", "f  "},
+	})
+	assert.Equal(t, "a\tb \t\nc\t\t\n\t\t\nd\te\tf", tw.RenderTSV())
 }

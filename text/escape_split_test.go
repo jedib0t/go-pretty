@@ -6,6 +6,22 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestEscapeSplit_SequencesWithSpaces(t *testing.T) {
+	for _, prefix := range []string{
+		"\x1b[2 q",
+		"\x1bXa b\x1b\\",
+		"\x1b^a\tb\x1b\\",
+		"\x1b_a\n\nb\x1b\\",
+	} {
+		t.Run(prefix, func(t *testing.T) {
+			assert.Equal(t, prefix+"abcd\nefgh", WrapHard(prefix+"abcdefgh", 4))
+			assert.Equal(t, prefix+"abcd\nefgh", WrapSoft(prefix+"abcdefgh", 4))
+			assert.Equal(t, prefix+"abcd\nefgh", WrapText(prefix+"abcdefgh", 4))
+			assert.Equal(t, prefix+"one     two", AlignJustify.Apply(prefix+"one two", 11))
+		})
+	}
+}
+
 func TestEscSeqsMayHoldSpace(t *testing.T) {
 	for _, test := range []struct {
 		str  string
@@ -76,21 +92,5 @@ func TestFieldsWithEscSeqs(t *testing.T) {
 			continue
 		}
 		assert.Equal(t, test.want, got, "%q", test.str)
-	}
-}
-
-func TestEscapeSplit_SequencesWithSpaces(t *testing.T) {
-	for _, prefix := range []string{
-		"\x1b[2 q",
-		"\x1bXa b\x1b\\",
-		"\x1b^a\tb\x1b\\",
-		"\x1b_a\n\nb\x1b\\",
-	} {
-		t.Run(prefix, func(t *testing.T) {
-			assert.Equal(t, prefix+"abcd\nefgh", WrapHard(prefix+"abcdefgh", 4))
-			assert.Equal(t, prefix+"abcd\nefgh", WrapSoft(prefix+"abcdefgh", 4))
-			assert.Equal(t, prefix+"abcd\nefgh", WrapText(prefix+"abcdefgh", 4))
-			assert.Equal(t, prefix+"one     two", AlignJustify.Apply(prefix+"one two", 11))
-		})
 	}
 }

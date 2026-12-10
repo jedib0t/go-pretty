@@ -67,6 +67,17 @@ func TestTable_RenderCSV_AutoIndex(t *testing.T) {
 ,AF,BF,CF,DF,EF,FF,GF,HF,IF,JF`)
 }
 
+func TestTable_RenderCSV_DoubleQuotes(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(Row{"Name", "Quote"})
+	tw.AppendRow(Row{"Jaime", `she said "hi" to me`})
+
+	// double-quotes inside a quoted field are escaped per RFC 4180
+	compareOutput(t, tw.RenderCSV(), `
+Name,Quote
+Jaime,"she said ""hi"" to me"`)
+}
+
 func TestTable_RenderCSV_Empty(t *testing.T) {
 	tw := NewWriter()
 	assert.Empty(t, tw.RenderCSV())
@@ -191,6 +202,35 @@ func TestTable_RenderCSV_EmptyFields(t *testing.T) {
 	assert.Equal(t, ",A\n1,\n2,value\n3,", tw.RenderCSV())
 }
 
+func TestTable_RenderCSV_FieldProtection(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(Row{"Name", "Formula"})
+	tw.AppendRow(Row{"Petyr", "=cmd|'/c calc'!A1"})
+	tw.AppendRow(Row{"Varys", "@SUM(A1)"})
+	tw.AppendRow(Row{"Bran", "+1234"})
+	tw.AppendRow(Row{"Sansa", "-1234"})
+	tw.AppendRow(Row{"Tormund", "1234"})
+
+	// disabled by default
+	compareOutput(t, tw.RenderCSV(), `
+Name,Formula
+Petyr,=cmd|'/c calc'!A1
+Varys,@SUM(A1)
+Bran,+1234
+Sansa,-1234
+Tormund,1234`)
+
+	// formula triggers get neutralized with a single-quote prefix
+	tw.Style().CSV.FieldProtection = true
+	compareOutput(t, tw.RenderCSV(), `
+Name,Formula
+Petyr,'=cmd|'/c calc'!A1
+Varys,'@SUM(A1)
+Bran,'+1234
+Sansa,'-1234
+Tormund,1234`)
+}
+
 func TestTable_RenderCSV_HiddenColumns(t *testing.T) {
 	tw := NewWriter()
 	tw.AppendHeader(testHeader)
@@ -242,63 +282,6 @@ First Name,Last Name,Salary,
 	})
 }
 
-func TestTable_RenderCSV_Sorted(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(testHeader)
-	tw.AppendRows(testRows)
-	tw.AppendRow(Row{11, "Sansa", "Stark", 6000})
-	tw.AppendFooter(testFooter)
-	tw.SortBy([]SortBy{{Name: "Last Name", Mode: Asc}, {Name: "First Name", Mode: Asc}})
-
-	compareOutput(t, tw.RenderCSV(), `
-#,First Name,Last Name,Salary,
-300,Tyrion,Lannister,5000,
-20,Jon,Snow,2000,"You know nothing, Jon Snow!"
-1,Arya,Stark,3000,
-11,Sansa,Stark,6000,
-,,Total,10000,`)
-}
-
-func TestTable_RenderCSV_DoubleQuotes(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(Row{"Name", "Quote"})
-	tw.AppendRow(Row{"Jaime", `she said "hi" to me`})
-
-	// double-quotes inside a quoted field are escaped per RFC 4180
-	compareOutput(t, tw.RenderCSV(), `
-Name,Quote
-Jaime,"she said ""hi"" to me"`)
-}
-
-func TestTable_RenderCSV_FieldProtection(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(Row{"Name", "Formula"})
-	tw.AppendRow(Row{"Petyr", "=cmd|'/c calc'!A1"})
-	tw.AppendRow(Row{"Varys", "@SUM(A1)"})
-	tw.AppendRow(Row{"Bran", "+1234"})
-	tw.AppendRow(Row{"Sansa", "-1234"})
-	tw.AppendRow(Row{"Tormund", "1234"})
-
-	// disabled by default
-	compareOutput(t, tw.RenderCSV(), `
-Name,Formula
-Petyr,=cmd|'/c calc'!A1
-Varys,@SUM(A1)
-Bran,+1234
-Sansa,-1234
-Tormund,1234`)
-
-	// formula triggers get neutralized with a single-quote prefix
-	tw.Style().CSV.FieldProtection = true
-	compareOutput(t, tw.RenderCSV(), `
-Name,Formula
-Petyr,'=cmd|'/c calc'!A1
-Varys,'@SUM(A1)
-Bran,'+1234
-Sansa,'-1234
-Tormund,1234`)
-}
-
 func TestTable_RenderCSV_RoundTrip(t *testing.T) {
 	rows := []Row{
 		{"Jon", `quoted "text" here`},
@@ -318,4 +301,21 @@ func TestTable_RenderCSV_RoundTrip(t *testing.T) {
 			assert.Equal(t, fmt.Sprint(row[1]), records[idx+1][1])
 		}
 	}
+}
+
+func TestTable_RenderCSV_Sorted(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(testHeader)
+	tw.AppendRows(testRows)
+	tw.AppendRow(Row{11, "Sansa", "Stark", 6000})
+	tw.AppendFooter(testFooter)
+	tw.SortBy([]SortBy{{Name: "Last Name", Mode: Asc}, {Name: "First Name", Mode: Asc}})
+
+	compareOutput(t, tw.RenderCSV(), `
+#,First Name,Last Name,Salary,
+300,Tyrion,Lannister,5000,
+20,Jon,Snow,2000,"You know nothing, Jon Snow!"
+1,Arya,Stark,3000,
+11,Sansa,Stark,6000,
+,,Total,10000,`)
 }

@@ -138,6 +138,22 @@ func TestTracker_IncrementWithError(t *testing.T) {
 	assert.True(t, tracker.IsDone())
 }
 
+func TestTracker_IsDone(t *testing.T) {
+	tracker := Tracker{Total: 10}
+	assert.False(t, tracker.IsDone())
+
+	tracker.Increment(10)
+	assert.True(t, tracker.IsDone())
+}
+
+func TestTracker_IsIndeterminate(t *testing.T) {
+	tracker := Tracker{Total: 10}
+	assert.False(t, tracker.IsIndeterminate())
+
+	tracker.Total = 0
+	assert.True(t, tracker.IsIndeterminate())
+}
+
 func TestTracker_IsStarted(t *testing.T) {
 	tracker := Tracker{DeferStart: true}
 	assert.False(t, tracker.IsStarted())
@@ -158,22 +174,6 @@ func TestTracker_IsStarted(t *testing.T) {
 	assert.False(t, tracker.IsStarted())
 	tracker.SetValue(1)
 	assert.True(t, tracker.IsStarted())
-}
-
-func TestTracker_IsDone(t *testing.T) {
-	tracker := Tracker{Total: 10}
-	assert.False(t, tracker.IsDone())
-
-	tracker.Increment(10)
-	assert.True(t, tracker.IsDone())
-}
-
-func TestTracker_IsIndeterminate(t *testing.T) {
-	tracker := Tracker{Total: 10}
-	assert.False(t, tracker.IsIndeterminate())
-
-	tracker.Total = 0
-	assert.True(t, tracker.IsIndeterminate())
 }
 
 func TestTracker_MarkAsDone(t *testing.T) {
@@ -280,16 +280,6 @@ func TestTracker_Start_Concurrent(t *testing.T) {
 	assert.Equal(t, int64(2), tracker.Value())
 }
 
-func TestTracker_Value(t *testing.T) {
-	tracker := Tracker{}
-	assert.Equal(t, int64(0), tracker.value)
-	assert.Equal(t, int64(0), tracker.Value())
-
-	tracker.SetValue(5)
-	assert.Equal(t, int64(5), tracker.value)
-	assert.Equal(t, int64(5), tracker.Value())
-}
-
 func TestTracker_UpdateMessage(t *testing.T) {
 	tracker := Tracker{Message: "foo"}
 	assert.Equal(t, "foo", tracker.message())
@@ -313,4 +303,14 @@ func TestTracker_UpdateTotal(t *testing.T) {
 	assert.True(t, tracker.IsDone())
 	tracker.SetValue(100)
 	assert.True(t, tracker.IsDone())
+}
+
+func TestTracker_Value(t *testing.T) {
+	tracker := Tracker{}
+	assert.Equal(t, int64(0), tracker.value)
+	assert.Equal(t, int64(0), tracker.Value())
+
+	tracker.SetValue(5)
+	assert.Equal(t, int64(5), tracker.value)
+	assert.Equal(t, int64(5), tracker.Value())
 }

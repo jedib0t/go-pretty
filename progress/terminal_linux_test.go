@@ -12,17 +12,6 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func Test_terminalConn_pseudoTerminal(t *testing.T) {
-	tty := openPseudoTerminal(t)
-
-	conn, ok := terminalConn(tty)
-	assert.True(t, ok)
-	assert.NotNil(t, conn)
-
-	_, ok = terminalConn(struct{ io.Writer }{tty})
-	assert.False(t, ok)
-}
-
 func TestProgress_initForRender_terminal(t *testing.T) {
 	tty := openPseudoTerminal(t)
 	const cols = 60
@@ -64,6 +53,17 @@ func TestProgress_updateTerminalSize_closedTerminal(t *testing.T) {
 	require.NoError(t, tty.Close())
 	p.updateTerminalSize(conn)
 	assert.Equal(t, 0, p.getTerminalWidth())
+}
+
+func Test_terminalConn_pseudoTerminal(t *testing.T) {
+	tty := openPseudoTerminal(t)
+
+	conn, ok := terminalConn(tty)
+	assert.True(t, ok)
+	assert.NotNil(t, conn)
+
+	_, ok = terminalConn(struct{ io.Writer }{tty})
+	assert.False(t, ok)
 }
 
 // isNonBlocking returns true if the file is in non-blocking mode.

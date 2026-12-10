@@ -10,6 +10,69 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestWrapAdjacentHyperlinks(t *testing.T) {
+	left, right := "\x1b]8;;https://left.test/\x1b\\", "\x1b]8;;https://right.test/\x1b\\"
+	close := "\x1b]8;;\x1b\\"
+	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft, WrapText} {
+		input := left + "ab" + close + right + "cdef" + close + "gh"
+		expected := left + "ab" + close + right + "cd" + close + "\n" + right + "ef" + close + "gh"
+		assert.Equal(t, expected, wrap(input, 4))
+	}
+}
+
+func TestWrapHyperlinkGraphemeClusters(t *testing.T) {
+	thumbsUp := "\U0001F44D\U0001F3FD"                     // 4 columns
+	family := "\U0001F468\u200D\U0001F469\u200D\U0001F467" // 6 columns
+	link := func(s string) string { return Hyperlink("https://example.com/x", s) }
+	lines := func(labels ...string) string {
+		for idx, label := range labels {
+			labels[idx] = link(label)
+		}
+		return strings.Join(labels, "\n")
+	}
+	for _, wrap := range []struct {
+		name string
+		fn   func(string, int) string
+	}{{"hard", WrapHard}, {"soft", WrapSoft}, {"text", WrapText}} {
+		t.Run(wrap.name, func(t *testing.T) {
+			// a cluster moves to the next line as a whole
+			assert.Equal(t, lines("ab", thumbsUp, "cd"), wrap.fn(link("ab"+thumbsUp+"cd"), 4))
+			assert.Equal(t, lines("a", family), wrap.fn(link("a"+family), 6))
+			// and so does a link that begins with one
+			assert.Equal(t, "ab\n"+lines(thumbsUp, "c"), wrap.fn("ab"+link(thumbsUp+"c"), 4))
+			// wider than a whole line: split, to keep to the length
+			assert.Equal(t, lines("\U0001F468\u200D", "\U0001F469\u200D", "\U0001F467"), wrap.fn(link(family), 3))
+		})
+	}
+}
+
+func TestWrapHyperlinkPaddingAndEmptyLabel(t *testing.T) {
+	open, close := "\x1b]8;;https://a.test/\x1b\\", "\x1b]8;;\x1b\\"
+	assert.Equal(t, open+"ab"+close+"  \n"+open+"cdef"+close,
+		WrapSoft(open+"ab cdef"+close, 4))
+	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft, WrapText} {
+		assert.Equal(t, open+close+"abcd\nefgh", wrap(open+close+"abcdefgh", 4))
+		assert.Equal(t, "abcd\nefgh"+open+close, wrap("abcdefgh"+open+close, 4))
+		assert.Equal(t, open+"abcd"+close+"\n"+open+"efgh"+close, wrap(open+"abcdefgh   "+close, 4))
+		assert.Equal(t, "abcd\n"+open+close+"efgh", wrap("abcd "+open+close+" efgh", 4))
+	}
+}
+
+func TestWrapHyperlinkParagraphs(t *testing.T) {
+	open, close := "\x1b]8;;https://a.test/\x1b\\", "\x1b]8;;\x1b\\"
+	input := open + "abcdef\nghijkl" + close
+	assert.Equal(t, open+"abcd"+close+"\n"+open+"ef"+close+"\n"+open+"ghij"+close+"\n"+open+"kl"+close, WrapText(input, 4))
+	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft} {
+		result := wrap(open+"abcdefgh\n\nijklmnop"+close, 4)
+		assert.Equal(t, "abcd\nefgh\n\nijkl\nmnop", StripEscape(result))
+		for _, line := range strings.Split(result, "\n") {
+			if line != "" {
+				assert.True(t, strings.HasSuffix(line, close), "%q", line)
+			}
+		}
+	}
+}
+
 func TestWrapHyperlinks(t *testing.T) {
 	for _, terminator := range []string{"\x1b\\", "\a"} {
 		for _, url := range []string{"https://a.test/x", "https://example.com/x", "https://a.test/a\\b?q=x;y", "https://a.test/a b/世界"} {
@@ -41,15 +104,12 @@ func TestWrapHyperlinks(t *testing.T) {
 	}
 }
 
-func TestWrapHyperlinkPaddingAndEmptyLabel(t *testing.T) {
-	open, close := "\x1b]8;;https://a.test/\x1b\\", "\x1b]8;;\x1b\\"
-	assert.Equal(t, open+"ab"+close+"  \n"+open+"cdef"+close,
-		WrapSoft(open+"ab cdef"+close, 4))
+func TestWrapHyperlinkTabs(t *testing.T) {
+	open, close := "\x1b]8;id=a\tb;https://a.test/path\x1b\\", "\x1b]8;;\x1b\\"
 	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft, WrapText} {
-		assert.Equal(t, open+close+"abcd\nefgh", wrap(open+close+"abcdefgh", 4))
-		assert.Equal(t, "abcd\nefgh"+open+close, wrap("abcdefgh"+open+close, 4))
-		assert.Equal(t, open+"abcd"+close+"\n"+open+"efgh"+close, wrap(open+"abcdefgh   "+close, 4))
-		assert.Equal(t, "abcd\n"+open+close+"efgh", wrap("abcd "+open+close+" efgh", 4))
+		assert.Equal(t, open+"ab    cd"+close, wrap(open+"ab\tcd"+close, 10))
+		assert.Contains(t, wrap(open+"abcdefgh"+close, 4), open)
+		assert.NotContains(t, wrap(open+"abcdefgh"+close, 4), "id=a    b")
 	}
 }
 
@@ -104,37 +164,21 @@ func TestWrapHyperlinkTargets(t *testing.T) {
 	}
 }
 
-func TestWrapHyperlinkTabs(t *testing.T) {
-	open, close := "\x1b]8;id=a\tb;https://a.test/path\x1b\\", "\x1b]8;;\x1b\\"
-	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft, WrapText} {
-		assert.Equal(t, open+"ab    cd"+close, wrap(open+"ab\tcd"+close, 10))
-		assert.Contains(t, wrap(open+"abcdefgh"+close, 4), open)
-		assert.NotContains(t, wrap(open+"abcdefgh"+close, 4), "id=a    b")
-	}
-}
-
-func TestWrapAdjacentHyperlinks(t *testing.T) {
-	left, right := "\x1b]8;;https://left.test/\x1b\\", "\x1b]8;;https://right.test/\x1b\\"
-	close := "\x1b]8;;\x1b\\"
-	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft, WrapText} {
-		input := left + "ab" + close + right + "cdef" + close + "gh"
-		expected := left + "ab" + close + right + "cd" + close + "\n" + right + "ef" + close + "gh"
-		assert.Equal(t, expected, wrap(input, 4))
-	}
-}
-
-func TestWrapHyperlinkParagraphs(t *testing.T) {
-	open, close := "\x1b]8;;https://a.test/\x1b\\", "\x1b]8;;\x1b\\"
-	input := open + "abcdef\nghijkl" + close
-	assert.Equal(t, open+"abcd"+close+"\n"+open+"ef"+close+"\n"+open+"ghij"+close+"\n"+open+"kl"+close, WrapText(input, 4))
-	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft} {
-		result := wrap(open+"abcdefgh\n\nijklmnop"+close, 4)
-		assert.Equal(t, "abcd\nefgh\n\nijkl\nmnop", StripEscape(result))
-		for _, line := range strings.Split(result, "\n") {
-			if line != "" {
-				assert.True(t, strings.HasSuffix(line, close), "%q", line)
-			}
-		}
+func TestWrapHyperlinkUnterminatedSequences(t *testing.T) {
+	link := func(s string) string { return Hyperlink("https://example.com/x", s) }
+	for _, wrap := range []struct {
+		name string
+		fn   func(string, int) string
+	}{{"hard", WrapHard}, {"soft", WrapSoft}, {"text", WrapText}} {
+		t.Run(wrap.name, func(t *testing.T) {
+			// a link that is never terminated is not a link: the text before it
+			// is wrapped, and the sequence is left as it is
+			unterminated := "\x1b]8;;https://example.com/x"
+			assert.Equal(t, "abcd\nefgh"+unterminated, wrap.fn("abcdefgh"+unterminated, 4))
+			assert.Equal(t, link("abcd")+"\n"+link("efgh")+unterminated, wrap.fn(link("abcdefgh")+unterminated, 4))
+			// the same goes for any other escape sequence that is never terminated
+			assert.Equal(t, link("abcd")+"\n"+link("efgh")+"\x1b[3", wrap.fn(link("abcdefgh")+"\x1b[3", 4))
+		})
 	}
 }
 
@@ -169,50 +213,6 @@ func TestWrapHyperlinkWideRunes(t *testing.T) {
 			for _, line := range strings.Split(wrap.fn(link("生命 a生命b 生命生命"), 5), "\n") {
 				assert.LessOrEqual(t, StringWidthWithoutEscSequences(line), 5, "line=%q", line)
 			}
-		})
-	}
-}
-
-func TestWrapHyperlinkGraphemeClusters(t *testing.T) {
-	thumbsUp := "\U0001F44D\U0001F3FD"                     // 4 columns
-	family := "\U0001F468\u200D\U0001F469\u200D\U0001F467" // 6 columns
-	link := func(s string) string { return Hyperlink("https://example.com/x", s) }
-	lines := func(labels ...string) string {
-		for idx, label := range labels {
-			labels[idx] = link(label)
-		}
-		return strings.Join(labels, "\n")
-	}
-	for _, wrap := range []struct {
-		name string
-		fn   func(string, int) string
-	}{{"hard", WrapHard}, {"soft", WrapSoft}, {"text", WrapText}} {
-		t.Run(wrap.name, func(t *testing.T) {
-			// a cluster moves to the next line as a whole
-			assert.Equal(t, lines("ab", thumbsUp, "cd"), wrap.fn(link("ab"+thumbsUp+"cd"), 4))
-			assert.Equal(t, lines("a", family), wrap.fn(link("a"+family), 6))
-			// and so does a link that begins with one
-			assert.Equal(t, "ab\n"+lines(thumbsUp, "c"), wrap.fn("ab"+link(thumbsUp+"c"), 4))
-			// wider than a whole line: split, to keep to the length
-			assert.Equal(t, lines("\U0001F468\u200D", "\U0001F469\u200D", "\U0001F467"), wrap.fn(link(family), 3))
-		})
-	}
-}
-
-func TestWrapHyperlinkUnterminatedSequences(t *testing.T) {
-	link := func(s string) string { return Hyperlink("https://example.com/x", s) }
-	for _, wrap := range []struct {
-		name string
-		fn   func(string, int) string
-	}{{"hard", WrapHard}, {"soft", WrapSoft}, {"text", WrapText}} {
-		t.Run(wrap.name, func(t *testing.T) {
-			// a link that is never terminated is not a link: the text before it
-			// is wrapped, and the sequence is left as it is
-			unterminated := "\x1b]8;;https://example.com/x"
-			assert.Equal(t, "abcd\nefgh"+unterminated, wrap.fn("abcdefgh"+unterminated, 4))
-			assert.Equal(t, link("abcd")+"\n"+link("efgh")+unterminated, wrap.fn(link("abcdefgh")+unterminated, 4))
-			// the same goes for any other escape sequence that is never terminated
-			assert.Equal(t, link("abcd")+"\n"+link("efgh")+"\x1b[3", wrap.fn(link("abcdefgh")+"\x1b[3", 4))
 		})
 	}
 }

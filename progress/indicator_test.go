@@ -10,55 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestIndeterminateIndicatorDominoes(t *testing.T) {
-	maxLen := 10
-	expectedTexts := []string{
-		`\\\\\\\\\\`,
-		`/\\\\\\\\\`,
-		`//\\\\\\\\`,
-		`///\\\\\\\`,
-		`////\\\\\\`,
-		`/////\\\\\`,
-		`//////\\\\`,
-		`///////\\\`,
-		`////////\\`,
-		`/////////\`,
-		`//////////`,
-		`/////////\`,
-		`////////\\`,
-		`///////\\\`,
-		`//////\\\\`,
-		`/////\\\\\`,
-		`////\\\\\\`,
-		`///\\\\\\\`,
-		`//\\\\\\\\`,
-		`/\\\\\\\\\`,
-		`\\\\\\\\\\`,
-		`/\\\\\\\\\`,
-		`//\\\\\\\\`,
-		`///\\\\\\\`,
-		`////\\\\\\`,
-		`/////\\\\\`,
-		`//////\\\\`,
-		`///////\\\`,
-		`////////\\`,
-		`/////////\`,
-	}
-
-	out := strings.Builder{}
-	f := IndeterminateIndicatorDominoes(time.Microsecond * 10)
-	for idx, expectedText := range expectedTexts {
-		actual := f(maxLen)
-		assert.Equal(t, 0, actual.Position, fmt.Sprintf("expectedTexts[%d]", idx))
-		assert.Equal(t, expectedText, actual.Text, fmt.Sprintf("expectedTexts[%d]", idx))
-		out.WriteString(fmt.Sprintf("`%v`,\n", actual.Text))
-		time.Sleep(time.Microsecond * 10)
-	}
-	if t.Failed() {
-		fmt.Println(out.String())
-	}
-}
-
 func TestIndeterminateIndicatorColoredDominoes(t *testing.T) {
 	maxLen := 10
 	colorize := func(s string) string {
@@ -102,6 +53,55 @@ func TestIndeterminateIndicatorColoredDominoes(t *testing.T) {
 
 	out := strings.Builder{}
 	f := IndeterminateIndicatorColoredDominoes(time.Microsecond*10, text.FgHiGreen, text.FgHiBlack)
+	for idx, expectedText := range expectedTexts {
+		actual := f(maxLen)
+		assert.Equal(t, 0, actual.Position, fmt.Sprintf("expectedTexts[%d]", idx))
+		assert.Equal(t, expectedText, actual.Text, fmt.Sprintf("expectedTexts[%d]", idx))
+		out.WriteString(fmt.Sprintf("`%v`,\n", actual.Text))
+		time.Sleep(time.Microsecond * 10)
+	}
+	if t.Failed() {
+		fmt.Println(out.String())
+	}
+}
+
+func TestIndeterminateIndicatorDominoes(t *testing.T) {
+	maxLen := 10
+	expectedTexts := []string{
+		`\\\\\\\\\\`,
+		`/\\\\\\\\\`,
+		`//\\\\\\\\`,
+		`///\\\\\\\`,
+		`////\\\\\\`,
+		`/////\\\\\`,
+		`//////\\\\`,
+		`///////\\\`,
+		`////////\\`,
+		`/////////\`,
+		`//////////`,
+		`/////////\`,
+		`////////\\`,
+		`///////\\\`,
+		`//////\\\\`,
+		`/////\\\\\`,
+		`////\\\\\\`,
+		`///\\\\\\\`,
+		`//\\\\\\\\`,
+		`/\\\\\\\\\`,
+		`\\\\\\\\\\`,
+		`/\\\\\\\\\`,
+		`//\\\\\\\\`,
+		`///\\\\\\\`,
+		`////\\\\\\`,
+		`/////\\\\\`,
+		`//////\\\\`,
+		`///////\\\`,
+		`////////\\`,
+		`/////////\`,
+	}
+
+	out := strings.Builder{}
+	f := IndeterminateIndicatorDominoes(time.Microsecond * 10)
 	for idx, expectedText := range expectedTexts {
 		actual := f(maxLen)
 		assert.Equal(t, 0, actual.Position, fmt.Sprintf("expectedTexts[%d]", idx))
