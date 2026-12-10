@@ -57,11 +57,11 @@ func (t *Table) analyzeAndStringifyColumn(colIdx int, col interface{}, hint rend
 func (t *Table) extractMaxColumnLengths(rows []rowStr, hint renderHint) {
 	for rowIdx, row := range rows {
 		hint.rowNumber = rowIdx + 1
-		t.extractMaxColumnLengthsFromRow(row, t.getMergedColumnIndices(row, hint))
+		t.extractMaxColumnLengthsFromRow(row, t.getMergedColumnIndices(row, hint), hint)
 	}
 }
 
-func (t *Table) extractMaxColumnLengthsFromRow(row rowStr, mci mergedColumnIndices) {
+func (t *Table) extractMaxColumnLengthsFromRow(row rowStr, mci mergedColumnIndices, hint renderHint) {
 	for colIdx := 0; colIdx < len(row); colIdx++ {
 		colStr := row[colIdx]
 		if t.renderMode == renderModeMarkdown {
@@ -75,6 +75,9 @@ func (t *Table) extractMaxColumnLengthsFromRow(row rowStr, mci mergedColumnIndic
 			colStr = t.columnConfigMap[colIdx].getWidthMaxEnforcer()(colStr, maxColWidth)
 		}
 		longestLineLen := text.LongestLineLen(colStr)
+		if t.shouldWrapHeaderFooter(colIdx, hint, mci) {
+			longestLineLen = longestWordLen(colStr)
+		}
 		if maxColWidth > 0 && maxColWidth < longestLineLen {
 			longestLineLen = maxColWidth
 		}

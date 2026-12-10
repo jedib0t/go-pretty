@@ -497,6 +497,36 @@ to get:
 +-----+------------+-----------+--------+------- ~
 ```
 
+You can stop long Header/Footer text from widening a column, and have it wrap
+to the width needed by the rows instead:
+```golang
+    t.AppendHeader(table.Row{"#", "Failure Domain Host", "Zone"})
+    t.AppendRows([]table.Row{
+        {1, "node-01.rack-7", "us-east-1a"},
+        {2, "n2", "us-east-1b"},
+    })
+    t.AppendFooter(table.Row{"", "Total Hosts In Cluster", 2})
+    t.SetColumnConfigs([]table.ColumnConfig{
+        {Number: 2, WrapHeaderFooter: true},
+    })
+    t.Render()
+```
+to get:
+```
++---+----------------+------------+
+| # | FAILURE DOMAIN | ZONE       |
+|   | HOST           |            |
++---+----------------+------------+
+| 1 | node-01.rack-7 | us-east-1a |
+| 2 | n2             | us-east-1b |
++---+----------------+------------+
+|   | TOTAL HOSTS IN | 2          |
+|   | CLUSTER        |            |
++---+----------------+------------+
+```
+The Header/Footer text wraps at word boundaries (`text.WrapSoft`), and the
+column still grows to fit its longest word.
+
 </details>
 
 ---
@@ -535,6 +565,7 @@ global properties/styles using the `SetColumnConfigs()` interface:
             VAlignHeader:      text.VAlignBottom,
             WidthMin:          6,
             WidthMax:          64,
+            WrapHeaderFooter:  true,
         },
     })
 ```

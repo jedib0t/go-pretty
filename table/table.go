@@ -968,8 +968,16 @@ func (t *Table) wrapCell(colIdx int, colStr string) string {
 func (t *Table) wrapRow(row rowStr, hint renderHint) (int, rowStr) {
 	colMaxLines := 0
 	rowWrapped := make(rowStr, len(row))
+	var mci mergedColumnIndices
+	if hint.isHeaderRow || hint.isFooterRow {
+		mci = t.getMergedColumnIndices(row, hint)
+	}
 	for colIdx, colStr := range row {
-		rowWrapped[colIdx] = t.wrapCell(colIdx, colStr)
+		if t.shouldWrapHeaderFooter(colIdx, hint, mci) {
+			rowWrapped[colIdx] = text.WrapSoft(colStr, t.maxColumnLengths[colIdx])
+		} else {
+			rowWrapped[colIdx] = t.wrapCell(colIdx, colStr)
+		}
 		// a cell that is being merged into the one above renders empty in this
 		// row, so its (possibly wrapped) height must not stretch the row and
 		// leave blank lines trailing the merged content; see issue #261
@@ -1152,4 +1160,26 @@ func (t *Table) mergedColumnIsConstant(rows []rowStr, start, end, colIdx int) bo
 		}
 	}
 	return true
+}
+
+// shouldWrapHeaderFooter reports whether the Header/Footer cell in the column
+// should wrap to the column width instead of setting it (see
+// ColumnConfig.WrapHeaderFooter). Cells merged horizontally with others span
+// more than one column, and are left alone.
+func (t *Table) shouldWrapHeaderFooter(colIdx int, hint renderHint, mci mergedColumnIndices) bool {
+	return (hint.isHeaderRow || hint.isFooterRow) && !hint.isAutoIndexRow &&
+		t.renderMode == renderModeDefault &&
+		t.columnConfigMap[colIdx].WrapHeaderFooter && !mci.contains(colIdx)
+}
+
+// longestWordLen returns the width of the longest word in the string, ignoring
+// any escape sequences.
+func longestWordLen(str string) int {
+	longest := 0
+	for _, word := range strings.Fields(str) {
+		if wordLen := text.StringWidthWithoutEscSequences(word); wordLen > longest {
+			longest = wordLen
+		}
+	}
+	return longest
 }
