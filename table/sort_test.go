@@ -2,6 +2,7 @@ package table
 
 import (
 	"math"
+	"math/big"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -122,6 +123,46 @@ func TestTable_sortRows_NumericWithNonNumericCells(t *testing.T) {
 
 	table.SortBy([]SortBy{{Number: 1, Mode: DscAlphaNumeric}})
 	assert.Equal(t, []int{5, 3, 1, 0, 4, 2}, table.getSortedRowIndices())
+}
+
+func TestTable_sortRows_NumericPrecision(t *testing.T) {
+	table := Table{}
+	table.AppendRows([]Row{
+		/* 0 */ {"9007199254740993"}, // 2^53 + 1, same float64 as 2^53
+		/* 1 */ {uint64(9007199254740992)},
+		/* 2 */ {"0.10000000000000000001"}, // same float64 as 0.1
+		/* 3 */ {0.1},
+		/* 4 */ {"1.00000000000000001"}, // same float64 as 1
+		/* 5 */ {1},
+		/* 6 */ {"1.0"}, // equal to 1
+		/* 7 */ {int64(-9007199254740993)},
+		/* 8 */ {"-9007199254740992"},
+		/* 9 */ {"9.007199254740993e15"}, // equal to 2^53 + 1
+		/* 10 */ {"0x1p53"}, // equal to 2^53
+		/* 11 */ {"Inf"},
+		/* 12 */ {"+Inf"},
+	})
+	table.initForRenderRows()
+
+	// values that parse to the same float64 are ordered by their exact value,
+	// and values that are exactly equal keep the order they were appended in
+	expectedAsc := []int{7, 8, 3, 2, 5, 6, 4, 1, 10, 0, 9, 11, 12}
+	expectedDsc := []int{11, 12, 0, 9, 1, 10, 4, 5, 6, 2, 3, 8, 7}
+	for _, mode := range []SortMode{AscNumeric, AscAlphaNumeric, AscNumericAlpha} {
+		table.SortBy([]SortBy{{Number: 1, Mode: mode}})
+		assert.Equal(t, expectedAsc, table.getSortedRowIndices(), "mode %v", mode)
+	}
+	for _, mode := range []SortMode{DscNumeric, DscAlphaNumeric, DscNumericAlpha} {
+		table.SortBy([]SortBy{{Number: 1, Mode: mode}})
+		assert.Equal(t, expectedDsc, table.getSortedRowIndices(), "mode %v", mode)
+	}
+}
+
+func Test_exactNumber(t *testing.T) {
+	assert.Equal(t, "9007199254740993", exactNumber("9007199254740993", 9007199254740992).RatString())
+	assert.Equal(t, "1/10", exactNumber("0.1", 0.1).RatString())
+	// falls back to the float64 value for text big.Rat cannot parse
+	assert.Equal(t, big.NewRat(3, 2), exactNumber("one and a half", 1.5))
 }
 
 func TestTable_sortRows_WithName(t *testing.T) {
