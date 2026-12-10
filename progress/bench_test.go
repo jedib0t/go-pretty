@@ -3,35 +3,27 @@ package progress
 import (
 	"io"
 	"testing"
-	"time"
 )
 
+// BenchmarkProgress_Render measures rendering one frame of the active
+// trackers, without waiting on the update ticker of Render().
 func BenchmarkProgress_Render(b *testing.B) {
-	track := func(pw Writer, tracker *Tracker) {
-		tracker.Reset()
-		pw.AppendTracker(tracker)
-		parts := 4
-		for i := 0; i < parts; i++ {
-			tracker.Increment(tracker.Total / int64(parts))
-		}
-	}
-	trackers := []*Tracker{
+	p := &Progress{}
+	p.SetOutputWriter(io.Discard)
+	for _, tracker := range []*Tracker{
 		{Message: "Calculating Total   # 1", Total: 1000, Units: UnitsDefault},
 		{Message: "Downloading File    # 2", Total: 1000, Units: UnitsBytes},
 		{Message: "Transferring Amount # 3", Total: 1000, Units: UnitsCurrencyDollar},
+	} {
+		p.AppendTracker(tracker)
+		tracker.Increment(tracker.Total / 2) // half done: stays active
 	}
+	p.initForRender()
+	lastRenderLength := p.renderTrackers(0) // moves the trackers to active
 
 	b.ReportAllocs()
+	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		pw := NewWriter()
-		pw.SetAutoStop(true)
-		pw.SetOutputWriter(io.Discard)
-		// set a very short update frequency for faster benchmark execution
-		pw.SetUpdateFrequency(time.Millisecond)
-		for _, tracker := range trackers {
-			go track(pw, tracker)
-		}
-		// render once to test rendering performance
-		pw.Render()
+		lastRenderLength = p.renderTrackers(lastRenderLength)
 	}
 }

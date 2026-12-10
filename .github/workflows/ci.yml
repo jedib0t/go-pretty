@@ -48,9 +48,10 @@ jobs:
       - name: Test for Race Conditions
         run: make test-race
 
-      # Run the benchmarks to manually ensure no performance degradation
+      # Run the benchmarks to manually ensure no performance degradation; each
+      # one runs for a shorter time than the default, to keep CI quick
       - name: Benchmark
-        run: make bench
+        run: make bench BENCHTIME=200ms
 
       # Upload all the unit-test coverage reports to Coveralls
       - name: Upload Coverage Report
