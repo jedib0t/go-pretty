@@ -30,10 +30,12 @@ test: fmt vet lint cyclo
 test-no-lint: fmt vet cyclo
 	go test -cover -coverprofile=.coverprofile ./...
 
-## test-race: Run tests and progress demo with race detector
+## test-race: Run tests and progress demo (with most features on) with race detector
 test-race:
 	go test -race ./...
-	go run -race ./cmd/demo-progress
+	go run -race ./cmd/demo-progress -num-trackers=7 \
+		-show-speed -show-speed-overall \
+		-rnd-defer -rnd-fail -rnd-logs -rnd-remove
 
 # ============================================================================
 # Code quality targets
