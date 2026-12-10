@@ -88,6 +88,16 @@ func isNumber(x interface{}) bool {
 
 type mergedColumnIndices map[int]int
 
+// contains reports whether the column is part of any of the merged ranges.
+func (m mergedColumnIndices) contains(colIdx int) bool {
+	for startIdx, endIdx := range m {
+		if colIdx >= startIdx && colIdx <= endIdx {
+			return true
+		}
+	}
+	return false
+}
+
 func objAsSlice(in interface{}) []interface{} {
 	var out []interface{}
 	if in != nil {

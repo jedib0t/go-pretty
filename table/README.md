@@ -63,6 +63,8 @@ If you want very specific examples, look at the [EXAMPLES.md](EXAMPLES.md) file.
   - Custom width enforcement functions (`ColumnConfig.WidthMaxEnforcer`)
     - Default: `text.WrapText`
     - Options: `text.WrapSoft`, `text.WrapHard`, `text.Trim`, or custom function
+  - Wrap Header/Footer text to the width of the rows instead of widening the
+    column (`ColumnConfig.WrapHeaderFooter`)
 
 ### Alignment
 

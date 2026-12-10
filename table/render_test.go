@@ -2107,6 +2107,192 @@ func TestTable_Render_WidthEnforcer(t *testing.T) {
 	})
 }
 
+func newWrapHeaderFooterTable() Writer {
+	tw := NewWriter()
+	tw.AppendHeader(Row{"#", "Failure Domain Host", "Zone"})
+	tw.AppendRows([]Row{
+		{1, "node-01.rack-7", "us-east-1a"},
+		{2, "n2", "us-east-1b"},
+	})
+	tw.AppendFooter(Row{"", "Total Hosts In Cluster", 2})
+	return tw
+}
+
+func TestTable_Render_WrapHeaderFooter(t *testing.T) {
+	t.Run("off by default", func(t *testing.T) {
+		tw := newWrapHeaderFooterTable()
+
+		compareOutput(t, tw.Render(), `
++---+------------------------+------------+
+| # | FAILURE DOMAIN HOST    | ZONE       |
++---+------------------------+------------+
+| 1 | node-01.rack-7         | us-east-1a |
+| 2 | n2                     | us-east-1b |
++---+------------------------+------------+
+|   | TOTAL HOSTS IN CLUSTER | 2          |
++---+------------------------+------------+`)
+	})
+
+	t.Run("wraps to the width of the body", func(t *testing.T) {
+		tw := newWrapHeaderFooterTable()
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 2, WrapHeaderFooter: true},
+			{Number: 3, WrapHeaderFooter: true},
+		})
+
+		compareOutput(t, tw.Render(), `
++---+----------------+------------+
+| # | FAILURE DOMAIN | ZONE       |
+|   | HOST           |            |
++---+----------------+------------+
+| 1 | node-01.rack-7 | us-east-1a |
+| 2 | n2             | us-east-1b |
++---+----------------+------------+
+|   | TOTAL HOSTS IN | 2          |
+|   | CLUSTER        |            |
++---+----------------+------------+`)
+	})
+
+	t.Run("longest word widens the column", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"#", "Replication Factor"})
+		tw.AppendRows([]Row{{1, 3}, {2, 5}})
+		tw.AppendFooter(Row{"", "Max 5"})
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 2, WrapHeaderFooter: true},
+		})
+
+		compareOutput(t, tw.Render(), `
++---+-------------+
+| # | REPLICATION |
+|   |      FACTOR |
++---+-------------+
+| 1 |           3 |
+| 2 |           5 |
++---+-------------+
+|   |       MAX 5 |
++---+-------------+`)
+	})
+
+	t.Run("with WidthMax", func(t *testing.T) {
+		tw := newWrapHeaderFooterTable()
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 2, WidthMax: 10, WrapHeaderFooter: true},
+		})
+
+		compareOutput(t, tw.Render(), `
++---+------------+------------+
+| # | FAILURE    | ZONE       |
+|   | DOMAIN     |            |
+|   | HOST       |            |
++---+------------+------------+
+| 1 | node-01.ra | us-east-1a |
+|   | ck-7       |            |
+| 2 | n2         | us-east-1b |
++---+------------+------------+
+|   | TOTAL      | 2          |
+|   | HOSTS IN   |            |
+|   | CLUSTER    |            |
++---+------------+------------+`)
+	})
+
+	t.Run("with WidthMin", func(t *testing.T) {
+		tw := newWrapHeaderFooterTable()
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 2, WidthMin: 19, WrapHeaderFooter: true},
+		})
+
+		compareOutput(t, tw.Render(), `
++---+---------------------+------------+
+| # | FAILURE DOMAIN HOST | ZONE       |
++---+---------------------+------------+
+| 1 | node-01.rack-7      | us-east-1a |
+| 2 | n2                  | us-east-1b |
++---+---------------------+------------+
+|   | TOTAL HOSTS IN      | 2          |
+|   | CLUSTER             |            |
++---+---------------------+------------+`)
+	})
+
+	t.Run("with colored header", func(t *testing.T) {
+		tw := newWrapHeaderFooterTable()
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 2, ColorsHeader: text.Colors{text.FgRed}, WrapHeaderFooter: true},
+		})
+
+		out := tw.Render()
+		lines := strings.Split(text.StripEscape(out), "\n")
+		assert.Equal(t, "+---+----------------+------------+", lines[0])
+		assert.Equal(t, "| # | FAILURE DOMAIN | ZONE       |", lines[1])
+		assert.Equal(t, "|   | HOST           |            |", lines[2])
+	})
+
+	t.Run("with escape sequences in the header", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"#", text.FgRed.Sprint("Failure") + " Domain Host"})
+		tw.AppendRows([]Row{{1, "node-01.rack-7"}})
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 2, WrapHeaderFooter: true},
+		})
+
+		lines := strings.Split(text.StripEscape(tw.Render()), "\n")
+		assert.Equal(t, "+---+----------------+", lines[0])
+		assert.Equal(t, "| # | FAILURE DOMAIN |", lines[1])
+		assert.Equal(t, "|   | HOST           |", lines[2])
+	})
+
+	t.Run("with hidden columns", func(t *testing.T) {
+		tw := newWrapHeaderFooterTable()
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 1, Hidden: true},
+			{Number: 2, WrapHeaderFooter: true},
+		})
+
+		compareOutput(t, tw.Render(), `
++----------------+------------+
+| FAILURE DOMAIN | ZONE       |
+| HOST           |            |
++----------------+------------+
+| node-01.rack-7 | us-east-1a |
+| n2             | us-east-1b |
++----------------+------------+
+| TOTAL HOSTS IN | 2          |
+| CLUSTER        |            |
++----------------+------------+`)
+	})
+
+	t.Run("merged header cells are left alone", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"#", "Failure Domain Host", "Failure Domain Host"}, RowConfig{AutoMerge: true})
+		tw.AppendRows([]Row{{1, "node-01", "rack-7"}})
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 2, WrapHeaderFooter: true},
+			{Number: 3, WrapHeaderFooter: true},
+		})
+
+		compareOutput(t, tw.Render(), `
++---+-----------------------+
+| # |  FAILURE DOMAIN HOST  |
++---+-----------+-----------+
+| 1 | node-01   | rack-7    |
++---+-----------+-----------+`)
+	})
+
+	t.Run("not applied in markdown mode", func(t *testing.T) {
+		tw := newWrapHeaderFooterTable()
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 2, WrapHeaderFooter: true},
+		})
+
+		compareOutput(t, tw.RenderMarkdown(), `
+| # | Failure Domain Host | Zone |
+| ---:| --- | --- |
+| 1 | node-01.rack-7 | us-east-1a |
+| 2 | n2 | us-east-1b |
+|  | Total Hosts In Cluster | 2 |`)
+	})
+}
+
 func TestTable_Render_AutoIndex_EdgeCases(t *testing.T) {
 	// degenerate tables with auto-index should render without panicking
 	assert.NotPanics(t, func() {
