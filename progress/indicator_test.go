@@ -10,6 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func assertIndicatorPositions(t *testing.T, f IndeterminateIndicatorGenerator, expectedPositions []int) {
+	for idx, expectedPosition := range expectedPositions {
+		actual := f(10)
+		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
+	}
+}
+
 func TestIndeterminateIndicatorColoredDominoes(t *testing.T) {
 	maxLen := 10
 	colorize := func(s string) string {
@@ -130,48 +137,41 @@ func TestIndeterminateIndicatorMovingBackAndForth(t *testing.T) {
 	}
 }
 
-func Test_indeterminateIndicatorMovingBackAndForth1(t *testing.T) {
-	maxLen := 10
-	indicator := "?"
-	expectedPositions := []int{
-		0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2, 1,
-		0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2, 1,
+func Test_indeterminateIndicatorMovingBackAndForth(t *testing.T) {
+	tests := []struct {
+		name              string
+		indicator         string
+		expectedPositions []int
+	}{
+		{
+			name:      "1 char",
+			indicator: "?",
+			expectedPositions: []int{
+				0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2, 1,
+				0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2, 1,
+			},
+		},
+		{
+			name:      "2 chars",
+			indicator: "<>",
+			expectedPositions: []int{
+				0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1,
+				0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1,
+			},
+		},
+		{
+			name:      "3 chars",
+			indicator: "<=>",
+			expectedPositions: []int{
+				0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1,
+				0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1,
+			},
+		},
 	}
-
-	f := indeterminateIndicatorMovingBackAndForth(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
-	}
-}
-
-func Test_indeterminateIndicatorMovingBackAndForth2(t *testing.T) {
-	maxLen := 10
-	indicator := "<>"
-	expectedPositions := []int{
-		0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1,
-		0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1,
-	}
-
-	f := indeterminateIndicatorMovingBackAndForth(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
-	}
-}
-
-func Test_indeterminateIndicatorMovingBackAndForth3(t *testing.T) {
-	maxLen := 10
-	indicator := "<=>"
-	expectedPositions := []int{
-		0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1,
-		0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1,
-	}
-
-	f := indeterminateIndicatorMovingBackAndForth(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assertIndicatorPositions(t, indeterminateIndicatorMovingBackAndForth(tc.indicator), tc.expectedPositions)
+		})
 	}
 }
 
@@ -191,48 +191,41 @@ func TestIndeterminateIndicatorMovingLeftToRight(t *testing.T) {
 	}
 }
 
-func Test_indeterminateIndicatorMovingLeftToRight1(t *testing.T) {
-	maxLen := 10
-	indicator := "?"
-	expectedPositions := []int{
-		0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
-		0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+func Test_indeterminateIndicatorMovingLeftToRight(t *testing.T) {
+	tests := []struct {
+		name              string
+		indicator         string
+		expectedPositions []int
+	}{
+		{
+			name:      "1 char",
+			indicator: "?",
+			expectedPositions: []int{
+				0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+				0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+			},
+		},
+		{
+			name:      "2 chars",
+			indicator: "<>",
+			expectedPositions: []int{
+				0, 1, 2, 3, 4, 5, 6, 7, 8,
+				0, 1, 2, 3, 4, 5, 6, 7, 8,
+			},
+		},
+		{
+			name:      "3 chars",
+			indicator: "<=>",
+			expectedPositions: []int{
+				0, 1, 2, 3, 4, 5, 6, 7,
+				0, 1, 2, 3, 4, 5, 6, 7,
+			},
+		},
 	}
-
-	f := indeterminateIndicatorMovingLeftToRight(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
-	}
-}
-
-func Test_indeterminateIndicatorMovingLeftToRight2(t *testing.T) {
-	maxLen := 10
-	indicator := "<>"
-	expectedPositions := []int{
-		0, 1, 2, 3, 4, 5, 6, 7, 8,
-		0, 1, 2, 3, 4, 5, 6, 7, 8,
-	}
-
-	f := indeterminateIndicatorMovingLeftToRight(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
-	}
-}
-
-func Test_indeterminateIndicatorMovingLeftToRight3(t *testing.T) {
-	maxLen := 10
-	indicator := "<=>"
-	expectedPositions := []int{
-		0, 1, 2, 3, 4, 5, 6, 7,
-		0, 1, 2, 3, 4, 5, 6, 7,
-	}
-
-	f := indeterminateIndicatorMovingLeftToRight(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assertIndicatorPositions(t, indeterminateIndicatorMovingLeftToRight(tc.indicator), tc.expectedPositions)
+		})
 	}
 }
 
@@ -252,48 +245,41 @@ func TestIndeterminateIndicatorMovingRightToLeft(t *testing.T) {
 	}
 }
 
-func Test_indeterminateIndicatorMovingRightToLeft1(t *testing.T) {
-	maxLen := 10
-	indicator := "?"
-	expectedPositions := []int{
-		9, 8, 7, 6, 5, 4, 3, 2, 1, 0,
-		9, 8, 7, 6, 5, 4, 3, 2, 1, 0,
+func Test_indeterminateIndicatorMovingRightToLeft(t *testing.T) {
+	tests := []struct {
+		name              string
+		indicator         string
+		expectedPositions []int
+	}{
+		{
+			name:      "1 char",
+			indicator: "?",
+			expectedPositions: []int{
+				9, 8, 7, 6, 5, 4, 3, 2, 1, 0,
+				9, 8, 7, 6, 5, 4, 3, 2, 1, 0,
+			},
+		},
+		{
+			name:      "2 chars",
+			indicator: "<>",
+			expectedPositions: []int{
+				8, 7, 6, 5, 4, 3, 2, 1, 0,
+				8, 7, 6, 5, 4, 3, 2, 1, 0,
+			},
+		},
+		{
+			name:      "3 chars",
+			indicator: "<=>",
+			expectedPositions: []int{
+				7, 6, 5, 4, 3, 2, 1, 0,
+				7, 6, 5, 4, 3, 2, 1, 0,
+			},
+		},
 	}
-
-	f := indeterminateIndicatorMovingRightToLeft(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
-	}
-}
-
-func Test_indeterminateIndicatorMovingRightToLeft2(t *testing.T) {
-	maxLen := 10
-	indicator := "<>"
-	expectedPositions := []int{
-		8, 7, 6, 5, 4, 3, 2, 1, 0,
-		8, 7, 6, 5, 4, 3, 2, 1, 0,
-	}
-
-	f := indeterminateIndicatorMovingRightToLeft(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
-	}
-}
-
-func Test_indeterminateIndicatorMovingRightToLeft3(t *testing.T) {
-	maxLen := 10
-	indicator := "<=>"
-	expectedPositions := []int{
-		7, 6, 5, 4, 3, 2, 1, 0,
-		7, 6, 5, 4, 3, 2, 1, 0,
-	}
-
-	f := indeterminateIndicatorMovingRightToLeft(indicator)
-	for idx, expectedPosition := range expectedPositions {
-		actual := f(maxLen)
-		assert.Equal(t, expectedPosition, actual.Position, fmt.Sprintf("expectedPositions[%d]", idx))
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assertIndicatorPositions(t, indeterminateIndicatorMovingRightToLeft(tc.indicator), tc.expectedPositions)
+		})
 	}
 }
 
