@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jedib0t/go-pretty/v6/progress"
@@ -40,8 +41,17 @@ var (
 		text.FgWhite,
 	}
 	rng       = rand.New(rand.NewSource(time.Now().UnixNano()))
+	rngMutex  sync.Mutex
 	timeStart = time.Now()
 )
+
+// rngFloat64 returns rng.Float64(); rng is shared by the trackers' goroutines,
+// and a rand.Rand is not safe for concurrent use.
+func rngFloat64() float64 {
+	rngMutex.Lock()
+	defer rngMutex.Unlock()
+	return rng.Float64()
+}
 
 // customTrackerDeterminateRenderer creates a progress bar using rainbow colors for determinate progress
 func customTrackerDeterminateRenderer(value int64, total int64, maxLen int) string {
@@ -148,10 +158,10 @@ func trackSomething(pw progress.Writer, idx int64, updateMessage bool) {
 	units := getUnits(idx)
 	message := getMessage(idx, units)
 	tracker := progress.Tracker{
-		DeferStart:         *flagRandomDefer && rng.Float64() < 0.5,
+		DeferStart:         *flagRandomDefer && rngFloat64() < 0.5,
 		Index:              uint64(idx),
 		Message:            message,
-		RemoveOnCompletion: *flagRandomRemove && rng.Float64() < 0.25,
+		RemoveOnCompletion: *flagRandomRemove && rngFloat64() < 0.25,
 		Total:              total,
 		Units:              *units,
 	}
