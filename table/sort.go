@@ -2,6 +2,7 @@ package table
 
 import (
 	"math"
+	"math/big"
 	"sort"
 	"strconv"
 	"strings"
@@ -204,7 +205,7 @@ func lessMixedMode(iVal string, jVal string, sb SortBy) (bool, bool) {
 		}
 	}
 	// both values numeric
-	return lessNumericVal(iNumVal, jNumVal, sb)
+	return lessNumericVal(iNumVal, jNumVal, iVal, jVal, sb)
 }
 
 func lessNumeric(iVal string, jVal string, sb SortBy) (bool, bool) {
@@ -216,7 +217,7 @@ func lessNumeric(iVal string, jVal string, sb SortBy) (bool, bool) {
 		return !iOk && !jOk, iOk && !jOk
 	}
 
-	return lessNumericVal(iNumVal, jNumVal, sb)
+	return lessNumericVal(iNumVal, jNumVal, iVal, jVal, sb)
 }
 
 // parseNumber parses a cell value for numeric sorting; NaN is not treated as
@@ -226,15 +227,33 @@ func parseNumber(val string) (float64, bool) {
 	return num, err == nil && !math.IsNaN(num)
 }
 
-func lessNumericVal(iVal float64, jVal float64, sb SortBy) (bool, bool) {
-	if iVal == jVal {
+func lessNumericVal(iNumVal, jNumVal float64, iVal, jVal string, sb SortBy) (bool, bool) {
+	var cmp int
+	switch {
+	case iNumVal < jNumVal:
+		cmp = -1
+	case iNumVal > jNumVal:
+		cmp = 1
+	case math.Abs(iNumVal) >= 1<<53 && !math.IsInf(iNumVal, 0):
+		// float64 cannot distinguish every integer from 2^53 onward.
+		// Compare both original values within the rounded bucket, including
+		// decimal/exponent forms, so ties remain transitive for mixed input.
+		var iExact, jExact big.Rat
+		if _, ok := iExact.SetString(iVal); !ok {
+			iExact.SetFloat64(iNumVal)
+		}
+		if _, ok := jExact.SetString(jVal); !ok {
+			jExact.SetFloat64(jNumVal)
+		}
+		cmp = iExact.Cmp(&jExact)
+	}
+	if cmp == 0 {
 		return true, false
 	}
-
 	switch sb.Mode {
 	case AscNumeric, AscAlphaNumeric, AscNumericAlpha:
-		return false, iVal < jVal
+		return false, cmp < 0
 	default: // DscNumeric, DscAlphaNumeric, DscNumericAlpha
-		return false, iVal > jVal
+		return false, cmp > 0
 	}
 }
