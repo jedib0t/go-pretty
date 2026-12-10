@@ -39,6 +39,14 @@ func TestFormatNumber(t *testing.T) {
 	assert.Equal(t, "-9223.37Q", FormatNumber(math.MinInt64))
 }
 
+func TestUnits_NotationPosition(t *testing.T) {
+	afterUnits := Units{Notation: " ₽", NotationPosition: UnitsNotationPositionAfter}
+	assert.Equal(t, "1.50K ₽", afterUnits.Sprint(1500))
+
+	unknownNotationPosition := Units{Notation: "* ", NotationPosition: UnitsNotationPosition(999)}
+	assert.Equal(t, "* 1.50K", unknownNotationPosition.Sprint(1500))
+}
+
 func TestUnits_Sprint(t *testing.T) {
 	assert.Equal(t, "1.50K", UnitsDefault.Sprint(1500))
 	assert.Equal(t, "1.50KB", UnitsBytes.Sprint(1500))
@@ -48,12 +56,4 @@ func TestUnits_Sprint(t *testing.T) {
 
 	customUnits := Units{Notation: "#"}
 	assert.Equal(t, "#1.50K", customUnits.Sprint(1500))
-}
-
-func TestUnits_NotationPosition(t *testing.T) {
-	afterUnits := Units{Notation: " ₽", NotationPosition: UnitsNotationPositionAfter}
-	assert.Equal(t, "1.50K ₽", afterUnits.Sprint(1500))
-
-	unknownNotationPosition := Units{Notation: "* ", NotationPosition: UnitsNotationPosition(999)}
-	assert.Equal(t, "* 1.50K", unknownNotationPosition.Sprint(1500))
 }

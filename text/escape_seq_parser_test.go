@@ -432,6 +432,43 @@ func TestEscSeqParser(t *testing.T) {
 	})
 }
 
+func TestEscSeqParser_CodeOrder(t *testing.T) {
+	// the codes of a sequence apply in the order they appear in, and a
+	// terminal has only one foreground and one background color at a time
+	for _, test := range []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"fg replaces fg", "\x1b[31m\x1b[32m", "\x1b[32m"},
+		{"fg replaces fg in one sequence", "\x1b[31;32m", "\x1b[32m"},
+		{"bright fg replaces fg", "\x1b[31m\x1b[92m", "\x1b[92m"},
+		{"fg replaces bright fg", "\x1b[92m\x1b[31m", "\x1b[31m"},
+		{"bg replaces bg", "\x1b[41m\x1b[42m", "\x1b[42m"},
+		{"bright bg replaces bg", "\x1b[41m\x1b[102m", "\x1b[102m"},
+		{"fg leaves bg and attributes alone", "\x1b[1;31;44m\x1b[32m", "\x1b[1;32;44m"},
+		{"bg leaves fg and attributes alone", "\x1b[1;31;44m\x1b[42m", "\x1b[1;31;42m"},
+		{"fg replaces 256-color fg", "\x1b[38;5;10m\x1b[31m", "\x1b[31m"},
+		{"bg replaces 256-color bg", "\x1b[48;5;10m\x1b[41m", "\x1b[41m"},
+		{"256-color fg replaces fg in one sequence", "\x1b[31;38;5;10m", "\x1b[38;5;10m"},
+		{"fg replaces 256-color fg in one sequence", "\x1b[38;5;10;31m", "\x1b[31m"},
+		{"reset before a color", "\x1b[1;31m\x1b[0;32m", "\x1b[32m"},
+		{"reset before a 256-color", "\x1b[1;31m\x1b[0;38;5;10m", "\x1b[38;5;10m"},
+		{"reset after a 256-color", "\x1b[38;5;10;0m", ""},
+		{"reset without a parameter", "\x1b[1;31m\x1b[m", ""},
+		{"reset without a parameter before a color", "\x1b[1;31m\x1b[;32m", "\x1b[32m"},
+		{"256-color with a bad index is skipped whole", "\x1b[31m\x1b[38;5;999m", "\x1b[31m"},
+		{"256-color without an index is skipped whole", "\x1b[31m\x1b[38;5m", "\x1b[31m"},
+		{"38 with nothing after it is not a color", "\x1b[31m\x1b[38m", "\x1b[31;38m"},
+		{"48 with an unknown color type is not a color", "\x1b[41m\x1b[48;4m", "\x1b[4;41;48m"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			es := EscSeqParser{}
+			assert.Equal(t, test.want, es.ParseString(test.input))
+		})
+	}
+}
+
 func TestEscSeqParser_ConsumeMalformedSequence(t *testing.T) {
 	es := EscSeqParser{}
 
@@ -483,43 +520,6 @@ func TestEscSeqParser_ControlSequences(t *testing.T) {
 	}
 }
 
-func TestEscSeqParser_CodeOrder(t *testing.T) {
-	// the codes of a sequence apply in the order they appear in, and a
-	// terminal has only one foreground and one background color at a time
-	for _, test := range []struct {
-		name  string
-		input string
-		want  string
-	}{
-		{"fg replaces fg", "\x1b[31m\x1b[32m", "\x1b[32m"},
-		{"fg replaces fg in one sequence", "\x1b[31;32m", "\x1b[32m"},
-		{"bright fg replaces fg", "\x1b[31m\x1b[92m", "\x1b[92m"},
-		{"fg replaces bright fg", "\x1b[92m\x1b[31m", "\x1b[31m"},
-		{"bg replaces bg", "\x1b[41m\x1b[42m", "\x1b[42m"},
-		{"bright bg replaces bg", "\x1b[41m\x1b[102m", "\x1b[102m"},
-		{"fg leaves bg and attributes alone", "\x1b[1;31;44m\x1b[32m", "\x1b[1;32;44m"},
-		{"bg leaves fg and attributes alone", "\x1b[1;31;44m\x1b[42m", "\x1b[1;31;42m"},
-		{"fg replaces 256-color fg", "\x1b[38;5;10m\x1b[31m", "\x1b[31m"},
-		{"bg replaces 256-color bg", "\x1b[48;5;10m\x1b[41m", "\x1b[41m"},
-		{"256-color fg replaces fg in one sequence", "\x1b[31;38;5;10m", "\x1b[38;5;10m"},
-		{"fg replaces 256-color fg in one sequence", "\x1b[38;5;10;31m", "\x1b[31m"},
-		{"reset before a color", "\x1b[1;31m\x1b[0;32m", "\x1b[32m"},
-		{"reset before a 256-color", "\x1b[1;31m\x1b[0;38;5;10m", "\x1b[38;5;10m"},
-		{"reset after a 256-color", "\x1b[38;5;10;0m", ""},
-		{"reset without a parameter", "\x1b[1;31m\x1b[m", ""},
-		{"reset without a parameter before a color", "\x1b[1;31m\x1b[;32m", "\x1b[32m"},
-		{"256-color with a bad index is skipped whole", "\x1b[31m\x1b[38;5;999m", "\x1b[31m"},
-		{"256-color without an index is skipped whole", "\x1b[31m\x1b[38;5m", "\x1b[31m"},
-		{"38 with nothing after it is not a color", "\x1b[31m\x1b[38m", "\x1b[31;38m"},
-		{"48 with an unknown color type is not a color", "\x1b[41m\x1b[48;4m", "\x1b[4;41;48m"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			es := EscSeqParser{}
-			assert.Equal(t, test.want, es.ParseString(test.input))
-		})
-	}
-}
-
 func TestEscSeqParser_LoneEscapeSequences(t *testing.T) {
 	// an ESC that is not followed by "[" or "]" starts a two-byte escape
 	// sequence like "ESC 7" (save cursor) or "ESC c" (reset terminal); it must
@@ -546,58 +546,6 @@ func TestEscSeqParser_LoneEscapeSequences(t *testing.T) {
 			assert.Empty(t, es.Codes())
 			assert.False(t, es.IsOpen())
 		})
-	}
-}
-
-func TestEscSeqParser_StringSequences(t *testing.T) {
-	// a sequence that carries a payload (OSC, DCS, SOS, PM, APC) ends at the
-	// ST ("ESC \"), and a backslash on its own is a part of the payload
-	for _, test := range []struct {
-		name  string
-		input string
-		want  string // the sequence in force after the input
-	}{
-		{"DCS with a backslash", "\x1bPa\\b\x1b\\", ""},
-		{"APC with a backslash", "\x1b_a\\b\x1b\\", ""},
-		{"OSC with a backslash", "\x1b]0;C:\\dir\x1b\\", ""},
-		{"hyperlink with a backslash", "\x1b]8;;http://example.com/a\\b\x1b\\", ""},
-		{"empty DCS", "\x1bP\x1b\\", ""},
-		// an ESC that is not followed by a backslash cuts the string short
-		// and starts a new sequence
-		{"OSC cut short by a CSI sequence", "\x1b]0;title\x1b[31m", "\x1b[31m"},
-		{"DCS cut short by a plain sequence", "\x1bPabc\x1b7", ""},
-		{"SOS cut short by two ESCs", "\x1bXabc\x1b\x1b[31m", "\x1b[31m"},
-		{"PM cut short by another string", "\x1b^abc\x1b]0;title\x1b\\", ""},
-		{"hyperlink cut short by a CSI sequence", "\x1b]8;;http://example.com\x1b[31m", "\x1b[31m"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			es := EscSeqParser{}
-			assert.Equal(t, test.want, es.ParseString(test.input))
-			assert.False(t, es.InSequence())
-			assert.Equal(t, 5, StringWidthWithoutEscSequences(test.input+"Ghost"))
-			assert.Equal(t, "Ghost", StripEscape(test.input+"Ghost"))
-		})
-	}
-
-	// without the ST, the sequence is not over
-	for _, input := range []string{"\x1bPa\\b", "\x1b]0;C:\\dir", "\x1b]8;;\\", "\x1bXabc\x1b"} {
-		es := EscSeqParser{}
-		es.ParseString(input)
-		assert.True(t, es.InSequence(), "input=%q", input)
-	}
-
-	// the OSI form of a "CSI ... m" sequence is a list of codes that ends at
-	// a backslash without an ESC before it
-	for _, test := range []struct{ input, want string }{
-		{"\x1b]31\\", "\x1b[31m"},
-		{"\x1b]1;31\\", "\x1b[1;31m"},
-		{"\x1b] 1 ; 31 \\", "\x1b[1;31m"},
-		{"\x1b]31\\\x1b]0\\", ""},
-		{"\x1b]\\", ""},
-	} {
-		es := EscSeqParser{}
-		assert.Equal(t, test.want, es.ParseString(test.input), "input=%q", test.input)
-		assert.False(t, es.InSequence(), "input=%q", test.input)
 	}
 }
 
@@ -637,42 +585,6 @@ func TestEscSeqParser_MalformedSequences(t *testing.T) {
 	// the sequence that got dropped sets nothing
 	es := EscSeqParser{}
 	assert.Equal(t, "\x1b[32m", es.ParseString("\x1b[32m\x1b[1;31\nm"))
-}
-
-func TestEscSeqParser_ParseRune(t *testing.T) {
-	// ParseRune tells the runes of the escape sequences from the text; "s"
-	// marks the former and "." the latter
-	for _, test := range []struct {
-		name  string
-		input string
-		want  string
-	}{
-		{"text", "Ghost", "....."},
-		{"CSI sequence", "a\x1b[31mb\x1b[0mc", ".sssss.ssss."},
-		{"plain sequence", "a\x1b7b\x1b(Bc", ".ss.sss."},
-		{"hyperlink", "a\x1b]8;;x\x1b\\b\x1b]8;;\ac", ".ssssssss.ssssss."},
-		{"string sequence", "a\x1bPq\x1b\\b", ".sssss."},
-		{"ESC that starts over", "a\x1b[3\x1b[1mb", ".sssssss."},
-		{"string cut short", "a\x1bXq\x1b[1mb", ".sssssss."},
-		{"sequence that never ends", "a\x1b[31", ".ssss"},
-		{"rune that breaks a plain sequence", "a\x1b\nb", ".s.."},
-		{"rune that breaks a CSI sequence", "a\x1b[3世b", ".sss.."},
-		{"rune that breaks a string cut short", "a\x1bXq\x1b\nb", ".ssss.."},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			for _, es := range []EscSeqParser{{}, {skipParse: true}} {
-				got := strings.Builder{}
-				for _, char := range test.input {
-					if es.ParseRune(char) {
-						got.WriteByte('s')
-					} else {
-						got.WriteByte('.')
-					}
-				}
-				assert.Equal(t, test.want, got.String())
-			}
-		})
-	}
 }
 
 func TestEscSeqParser_OperatingSystemCommands(t *testing.T) {
@@ -732,6 +644,42 @@ func TestEscSeqParser_OperatingSystemCommands(t *testing.T) {
 	es.ParseSeq("\x1b]1;31\\", escSeqKindOSI)
 	es.ParseSeq("\x1b]4", escSeqKindOSI)
 	assert.Equal(t, []int{1, 4, 31}, es.Codes())
+}
+
+func TestEscSeqParser_ParseRune(t *testing.T) {
+	// ParseRune tells the runes of the escape sequences from the text; "s"
+	// marks the former and "." the latter
+	for _, test := range []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"text", "Ghost", "....."},
+		{"CSI sequence", "a\x1b[31mb\x1b[0mc", ".sssss.ssss."},
+		{"plain sequence", "a\x1b7b\x1b(Bc", ".ss.sss."},
+		{"hyperlink", "a\x1b]8;;x\x1b\\b\x1b]8;;\ac", ".ssssssss.ssssss."},
+		{"string sequence", "a\x1bPq\x1b\\b", ".sssss."},
+		{"ESC that starts over", "a\x1b[3\x1b[1mb", ".sssssss."},
+		{"string cut short", "a\x1bXq\x1b[1mb", ".sssssss."},
+		{"sequence that never ends", "a\x1b[31", ".ssss"},
+		{"rune that breaks a plain sequence", "a\x1b\nb", ".s.."},
+		{"rune that breaks a CSI sequence", "a\x1b[3世b", ".sss.."},
+		{"rune that breaks a string cut short", "a\x1bXq\x1b\nb", ".ssss.."},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			for _, es := range []EscSeqParser{{}, {skipParse: true}} {
+				got := strings.Builder{}
+				for _, char := range test.input {
+					if es.ParseRune(char) {
+						got.WriteByte('s')
+					} else {
+						got.WriteByte('.')
+					}
+				}
+				assert.Equal(t, test.want, got.String())
+			}
+		})
+	}
 }
 
 func TestEscSeqParser_Restart(t *testing.T) {
@@ -851,5 +799,57 @@ func TestEscSeqParser_SkipParse(t *testing.T) {
 		// nothing gets parsed, so nothing is ever seen as being open
 		assert.False(t, skip.IsOpen(), "input %q", input)
 		assert.Empty(t, skip.Codes(), "input %q", input)
+	}
+}
+
+func TestEscSeqParser_StringSequences(t *testing.T) {
+	// a sequence that carries a payload (OSC, DCS, SOS, PM, APC) ends at the
+	// ST ("ESC \"), and a backslash on its own is a part of the payload
+	for _, test := range []struct {
+		name  string
+		input string
+		want  string // the sequence in force after the input
+	}{
+		{"DCS with a backslash", "\x1bPa\\b\x1b\\", ""},
+		{"APC with a backslash", "\x1b_a\\b\x1b\\", ""},
+		{"OSC with a backslash", "\x1b]0;C:\\dir\x1b\\", ""},
+		{"hyperlink with a backslash", "\x1b]8;;http://example.com/a\\b\x1b\\", ""},
+		{"empty DCS", "\x1bP\x1b\\", ""},
+		// an ESC that is not followed by a backslash cuts the string short
+		// and starts a new sequence
+		{"OSC cut short by a CSI sequence", "\x1b]0;title\x1b[31m", "\x1b[31m"},
+		{"DCS cut short by a plain sequence", "\x1bPabc\x1b7", ""},
+		{"SOS cut short by two ESCs", "\x1bXabc\x1b\x1b[31m", "\x1b[31m"},
+		{"PM cut short by another string", "\x1b^abc\x1b]0;title\x1b\\", ""},
+		{"hyperlink cut short by a CSI sequence", "\x1b]8;;http://example.com\x1b[31m", "\x1b[31m"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			es := EscSeqParser{}
+			assert.Equal(t, test.want, es.ParseString(test.input))
+			assert.False(t, es.InSequence())
+			assert.Equal(t, 5, StringWidthWithoutEscSequences(test.input+"Ghost"))
+			assert.Equal(t, "Ghost", StripEscape(test.input+"Ghost"))
+		})
+	}
+
+	// without the ST, the sequence is not over
+	for _, input := range []string{"\x1bPa\\b", "\x1b]0;C:\\dir", "\x1b]8;;\\", "\x1bXabc\x1b"} {
+		es := EscSeqParser{}
+		es.ParseString(input)
+		assert.True(t, es.InSequence(), "input=%q", input)
+	}
+
+	// the OSI form of a "CSI ... m" sequence is a list of codes that ends at
+	// a backslash without an ESC before it
+	for _, test := range []struct{ input, want string }{
+		{"\x1b]31\\", "\x1b[31m"},
+		{"\x1b]1;31\\", "\x1b[1;31m"},
+		{"\x1b] 1 ; 31 \\", "\x1b[1;31m"},
+		{"\x1b]31\\\x1b]0\\", ""},
+		{"\x1b]\\", ""},
+	} {
+		es := EscSeqParser{}
+		assert.Equal(t, test.want, es.ParseString(test.input), "input=%q", test.input)
+		assert.False(t, es.InSequence(), "input=%q", test.input)
 	}
 }

@@ -11,6 +11,66 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestNewJSONTransformer(t *testing.T) {
+	transformer := NewJSONTransformer("", "    ")
+
+	// instance of a struct
+	inputObj := jsonTest{
+		Foo: "fooooooo",
+		Bar: 13,
+		Baz: 3.14,
+		Nan: jsonNestTest{
+			A: "a",
+			B: 2,
+			C: 3.0,
+		},
+	}
+	expectedOutput := `{
+    "foo": "fooooooo",
+    "bar": 13,
+    "baz": 3.14,
+    "nan": {
+        "A": "a",
+        "B": 2,
+        "C": 3
+    }
+}`
+	assert.Equal(t, expectedOutput, transformer(inputObj))
+
+	// numbers
+	assert.Equal(t, "1", transformer(int(1)))
+	assert.Equal(t, "1.2345", transformer(float32(1.2345)))
+
+	// slices
+	assert.Equal(t, "[\n    1,\n    2,\n    3\n]", transformer([]uint{1, 2, 3}))
+
+	// strings
+	assert.Equal(t, "\"foo\"", transformer("foo"))
+	assert.Equal(t, "\"{foo...\"", transformer("{foo...")) // malformed JSON
+
+	// strings with valid JSON
+	input := "{\"foo\":\"bar\",\"baz\":[1,2,3]}"
+	expectedOutput = `{
+    "foo": "bar",
+    "baz": [
+        1,
+        2,
+        3
+    ]
+}`
+	assert.Equal(t, expectedOutput, transformer(input))
+
+	// Test error case: object that cannot be marshaled (channel) - triggers error path in json.MarshalIndent
+	ch := make(chan int)
+	result := transformer(ch)
+	assert.Contains(t, result, "chan int")
+
+	// Test error case: function that cannot be marshaled - triggers error path in json.MarshalIndent
+	fn := func() {}
+	result = transformer(fn)
+	assert.Contains(t, result, "func()")
+}
+
 func TestNewNumberTransformer(t *testing.T) {
 	signColorsMap := map[string]Colors{
 		"negative": colorsNumberNegative,
@@ -84,22 +144,6 @@ func TestNewNumberTransformer(t *testing.T) {
 	assert.Equal(t, "foo", NewNumberTransformer("%05d")("foo"))
 }
 
-func TestNewNumberTransformerMinInt(t *testing.T) {
-	assert.Equal(t, colorsNumberNegative.Sprint(fmt.Sprint(math.MinInt)), NewNumberTransformer("%d")(int(math.MinInt)))
-}
-
-func TestNewNumberTransformerMinInt64(t *testing.T) {
-	for _, tc := range []struct{ format, want string }{
-		{"%d", "-9223372036854775808"},
-		{"%020d", "-09223372036854775808"},
-		{"%x", "-8000000000000000"},
-	} {
-		t.Run(tc.format, func(t *testing.T) {
-			assert.Equal(t, colorsNumberNegative.Sprint(tc.want), NewNumberTransformer(tc.format)(int64(math.MinInt64)))
-		})
-	}
-}
-
 func TestNewNumberTransformerInfinity(t *testing.T) {
 	for _, tc := range []struct {
 		format string
@@ -115,6 +159,22 @@ func TestNewNumberTransformerInfinity(t *testing.T) {
 	} {
 		t.Run(fmt.Sprintf("%s/%T/%v", tc.format, tc.value, tc.value), func(t *testing.T) {
 			assert.Equal(t, tc.colors.Sprint(tc.want), NewNumberTransformer(tc.format)(tc.value))
+		})
+	}
+}
+
+func TestNewNumberTransformerMinInt(t *testing.T) {
+	assert.Equal(t, colorsNumberNegative.Sprint(fmt.Sprint(math.MinInt)), NewNumberTransformer("%d")(int(math.MinInt)))
+}
+
+func TestNewNumberTransformerMinInt64(t *testing.T) {
+	for _, tc := range []struct{ format, want string }{
+		{"%d", "-9223372036854775808"},
+		{"%020d", "-09223372036854775808"},
+		{"%x", "-8000000000000000"},
+	} {
+		t.Run(tc.format, func(t *testing.T) {
+			assert.Equal(t, colorsNumberNegative.Sprint(tc.want), NewNumberTransformer(tc.format)(int64(math.MinInt64)))
 		})
 	}
 }
@@ -156,66 +216,6 @@ type jsonNestTest struct {
 	A string
 	B int32
 	C float64
-}
-
-func TestNewJSONTransformer(t *testing.T) {
-	transformer := NewJSONTransformer("", "    ")
-
-	// instance of a struct
-	inputObj := jsonTest{
-		Foo: "fooooooo",
-		Bar: 13,
-		Baz: 3.14,
-		Nan: jsonNestTest{
-			A: "a",
-			B: 2,
-			C: 3.0,
-		},
-	}
-	expectedOutput := `{
-    "foo": "fooooooo",
-    "bar": 13,
-    "baz": 3.14,
-    "nan": {
-        "A": "a",
-        "B": 2,
-        "C": 3
-    }
-}`
-	assert.Equal(t, expectedOutput, transformer(inputObj))
-
-	// numbers
-	assert.Equal(t, "1", transformer(int(1)))
-	assert.Equal(t, "1.2345", transformer(float32(1.2345)))
-
-	// slices
-	assert.Equal(t, "[\n    1,\n    2,\n    3\n]", transformer([]uint{1, 2, 3}))
-
-	// strings
-	assert.Equal(t, "\"foo\"", transformer("foo"))
-	assert.Equal(t, "\"{foo...\"", transformer("{foo...")) // malformed JSON
-
-	// strings with valid JSON
-	input := "{\"foo\":\"bar\",\"baz\":[1,2,3]}"
-	expectedOutput = `{
-    "foo": "bar",
-    "baz": [
-        1,
-        2,
-        3
-    ]
-}`
-	assert.Equal(t, expectedOutput, transformer(input))
-
-	// Test error case: object that cannot be marshaled (channel) - triggers error path in json.MarshalIndent
-	ch := make(chan int)
-	result := transformer(ch)
-	assert.Contains(t, result, "chan int")
-
-	// Test error case: function that cannot be marshaled - triggers error path in json.MarshalIndent
-	fn := func() {}
-	result = transformer(fn)
-	assert.Contains(t, result, "func()")
 }
 
 func TestNewTimeTransformer(t *testing.T) {

@@ -360,6 +360,53 @@ func TestTable_RenderHTML_Colored(t *testing.T) {
 </table>`)
 }
 
+func TestTable_RenderHTML_ConvertColorsToSpans(t *testing.T) {
+	t.Run("enabled (default)", func(t *testing.T) {
+		tw := NewWriter()
+		tw.Style().HTML.EscapeText = false // Disable text escaping to see the HTML tags
+		tw.AppendRow(Row{text.FgRed.Sprint("Red Text")})
+		result := tw.RenderHTML()
+		// Should convert escape sequences to spans
+		assert.Contains(t, result, "<span class=\"fg-red\">Red Text</span>")
+		assert.NotContains(t, result, "\x1b[31m")
+	})
+
+	t.Run("switches colors after a combined reset", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendRow(Row{"\x1b[31mred\x1b[0;32mgreen\x1b[0m"})
+		assert.Contains(t, tw.RenderHTML(), `<span class="fg-red">red</span><span class="fg-green">green</span>`)
+	})
+
+	t.Run("disabled", func(t *testing.T) {
+		tw := NewWriter()
+		tw.Style().HTML.ConvertColorsToSpans = false
+		tw.Style().HTML.EscapeText = true // Enable text escaping to test escape functionality
+		tw.AppendRow(Row{text.FgRed.Sprint("Red Text")})
+		result := tw.RenderHTML()
+		// Should NOT convert escape sequences to spans
+		assert.Contains(t, result, "\x1b[31m")
+		assert.Contains(t, result, "Red Text")
+		assert.NotContains(t, result, "<span class=\"fg-red\">")
+		// Verify escape sequences are not converted to spans
+		assert.NotContains(t, result, "<span")
+	})
+
+	t.Run("disabled with HTML special chars", func(t *testing.T) {
+		tw := NewWriter()
+		tw.Style().HTML.ConvertColorsToSpans = false
+		tw.Style().HTML.EscapeText = true // Enable text escaping
+		tw.AppendRow(Row{"Text <bold> & \"quoted\""})
+		result := tw.RenderHTML()
+		// HTML special characters should be escaped
+		assert.Contains(t, result, "&lt;bold&gt;")
+		assert.Contains(t, result, "&amp;")
+		assert.Contains(t, result, "&#34;quoted&#34;")
+		// Should NOT contain unescaped HTML
+		assert.NotContains(t, result, "<bold>")
+		assert.NotContains(t, result, "\"quoted\"")
+	})
+}
+
 func TestTable_RenderHTML_CustomStyle(t *testing.T) {
 	tw := NewWriter()
 	tw.AppendHeader(testHeader)
@@ -432,51 +479,26 @@ func TestTable_RenderHTML_Empty(t *testing.T) {
 	assert.Empty(t, tw.RenderHTML())
 }
 
-func TestTable_RenderHTML_ConvertColorsToSpans(t *testing.T) {
-	t.Run("enabled (default)", func(t *testing.T) {
-		tw := NewWriter()
-		tw.Style().HTML.EscapeText = false // Disable text escaping to see the HTML tags
-		tw.AppendRow(Row{text.FgRed.Sprint("Red Text")})
-		result := tw.RenderHTML()
-		// Should convert escape sequences to spans
-		assert.Contains(t, result, "<span class=\"fg-red\">Red Text</span>")
-		assert.NotContains(t, result, "\x1b[31m")
-	})
+func TestTable_RenderHTML_Escaped(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendRow(Row{"Arya"})
+	tw.SetCaption("</caption><script>alert(1)</script>")
+	tw.SetTitle("<script>alert(2)</script>")
+	tw.SetHTMLCSSClass("x\" onmouseover=\"alert(3)")
 
-	t.Run("switches colors after a combined reset", func(t *testing.T) {
-		tw := NewWriter()
-		tw.AppendRow(Row{"\x1b[31mred\x1b[0;32mgreen\x1b[0m"})
-		assert.Contains(t, tw.RenderHTML(), `<span class="fg-red">red</span><span class="fg-green">green</span>`)
-	})
+	// title, caption and the CSS class are escaped like the cell content
+	out := tw.RenderHTML()
+	assert.NotContains(t, strings.ToLower(out), "<script")
+	assert.NotContains(t, out, "onmouseover=\"")
+	assert.Contains(t, out, "&lt;script&gt;")
+	assert.Contains(t, out, "class=\"x&#34; onmouseover=&#34;alert(3)\"")
 
-	t.Run("disabled", func(t *testing.T) {
-		tw := NewWriter()
-		tw.Style().HTML.ConvertColorsToSpans = false
-		tw.Style().HTML.EscapeText = true // Enable text escaping to test escape functionality
-		tw.AppendRow(Row{text.FgRed.Sprint("Red Text")})
-		result := tw.RenderHTML()
-		// Should NOT convert escape sequences to spans
-		assert.Contains(t, result, "\x1b[31m")
-		assert.Contains(t, result, "Red Text")
-		assert.NotContains(t, result, "<span class=\"fg-red\">")
-		// Verify escape sequences are not converted to spans
-		assert.NotContains(t, result, "<span")
-	})
-
-	t.Run("disabled with HTML special chars", func(t *testing.T) {
-		tw := NewWriter()
-		tw.Style().HTML.ConvertColorsToSpans = false
-		tw.Style().HTML.EscapeText = true // Enable text escaping
-		tw.AppendRow(Row{"Text <bold> & \"quoted\""})
-		result := tw.RenderHTML()
-		// HTML special characters should be escaped
-		assert.Contains(t, result, "&lt;bold&gt;")
-		assert.Contains(t, result, "&amp;")
-		assert.Contains(t, result, "&#34;quoted&#34;")
-		// Should NOT contain unescaped HTML
-		assert.NotContains(t, result, "<bold>")
-		assert.NotContains(t, result, "\"quoted\"")
-	})
+	// disabling EscapeText opts out for title/caption like it does for cell
+	// content, but attributes stay escaped
+	tw.Style().HTML.EscapeText = false
+	out = tw.RenderHTML()
+	assert.Contains(t, out, "</caption><script>alert(1)</script>")
+	assert.Contains(t, out, "class=\"x&#34; onmouseover=&#34;alert(3)\"")
 }
 
 func TestTable_RenderHTML_HiddenColumns(t *testing.T) {
@@ -688,26 +710,4 @@ func TestTable_RenderHTML_Sorted(t *testing.T) {
   </tr>
   </tfoot>
 </table>`)
-}
-
-func TestTable_RenderHTML_Escaped(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendRow(Row{"Arya"})
-	tw.SetCaption("</caption><script>alert(1)</script>")
-	tw.SetTitle("<script>alert(2)</script>")
-	tw.SetHTMLCSSClass("x\" onmouseover=\"alert(3)")
-
-	// title, caption and the CSS class are escaped like the cell content
-	out := tw.RenderHTML()
-	assert.NotContains(t, strings.ToLower(out), "<script")
-	assert.NotContains(t, out, "onmouseover=\"")
-	assert.Contains(t, out, "&lt;script&gt;")
-	assert.Contains(t, out, "class=\"x&#34; onmouseover=&#34;alert(3)\"")
-
-	// disabling EscapeText opts out for title/caption like it does for cell
-	// content, but attributes stay escaped
-	tw.Style().HTML.EscapeText = false
-	out = tw.RenderHTML()
-	assert.Contains(t, out, "</caption><script>alert(1)</script>")
-	assert.Contains(t, out, "class=\"x&#34; onmouseover=&#34;alert(3)\"")
 }

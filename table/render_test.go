@@ -213,6 +213,40 @@ func TestTable_Render_AutoIndex(t *testing.T) {
 └────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘`)
 }
 
+func TestTable_Render_AutoIndex_EdgeCases(t *testing.T) {
+	// degenerate tables with auto-index should render without panicking
+	assert.NotPanics(t, func() {
+		tw := NewWriter()
+		tw.SetAutoIndex(true)
+		assert.Empty(t, tw.Render())
+	})
+	assert.NotPanics(t, func() {
+		tw := NewWriter()
+		tw.AppendSeparator()
+		tw.SetAutoIndex(true)
+		tw.Render()
+	})
+	assert.NotPanics(t, func() {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"A", "B"})
+		tw.AppendRow(Row{"1", "2"})
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 1, Hidden: true},
+			{Number: 2, Hidden: true},
+		})
+		tw.SetAutoIndex(true)
+		tw.Render()
+	})
+	assert.NotPanics(t, func() {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"A"})
+		tw.AppendRow(Row{""})
+		tw.SuppressEmptyColumns()
+		tw.SetAutoIndex(true)
+		tw.Render()
+	})
+}
+
 func TestTable_Render_AutoIndexEmptyColumns(t *testing.T) {
 	// a column is as wide as the ID it gets for a header (A, B, C, ...) at
 	// the least, even when it has no content at all
@@ -629,223 +663,6 @@ func TestTable_Render_BorderAndSeparators_Colored(t *testing.T) {
 	)
 }
 
-func TestTable_Render_Horizontal(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(testHeader)
-	tw.AppendHeader(testHeader)
-	tw.AppendRows(testRows)
-	tw.AppendFooter(testFooter)
-	tw.AppendFooter(testFooter)
-	tw.SetStyle(StyleDefault)
-	tw.Style().Options.DrawBorder = true
-	tw.Style().Options.SeparateColumns = true
-	tw.Style().Options.SeparateFooter = true
-	tw.Style().Options.SeparateHeader = true
-	tw.Style().Options.SeparateRows = true
-
-	resetTable := func() {
-		tw.ResetHeaders()
-		tw.ResetRows()
-		tw.ResetFooters()
-	}
-
-	// Customize all BoxStyleHorizontal values with distinct characters
-	// This tests that all horizontal line customization options work correctly
-	tw.Style().Box.Horizontal = &BoxStyleHorizontal{
-		TitleTop:     "0",
-		TitleBottom:  "1",
-		HeaderTop:    "2",
-		HeaderMiddle: "3",
-		HeaderBottom: "4",
-		RowTop:       "5",
-		RowMiddle:    "6",
-		RowBottom:    "7",
-		FooterTop:    "8",
-		FooterMiddle: "9",
-		FooterBottom: "A",
-	}
-
-	t.Run("just rows", func(t *testing.T) {
-		resetTable()
-
-		tw.AppendRows(testRows)
-		tw.SetTitle("")
-
-		compareOutput(t, tw.Render(), `
-+55555+55555555+55555555555+555555+55555555555555555555555555555+
-|   1 | Arya   | Stark     | 3000 |                             |
-+66666+66666666+66666666666+666666+66666666666666666666666666666+
-|  20 | Jon    | Snow      | 2000 | You know nothing, Jon Snow! |
-+66666+66666666+66666666666+666666+66666666666666666666666666666+
-| 300 | Tyrion | Lannister | 5000 |                             |
-+77777+77777777+77777777777+777777+77777777777777777777777777777+`)
-	})
-
-	t.Run("headers & rows", func(t *testing.T) {
-		resetTable()
-
-		tw.AppendHeader(testHeader)
-		tw.AppendHeader(testHeader)
-		tw.AppendRows(testRows)
-		tw.SetTitle("")
-
-		compareOutput(t, tw.Render(), `
-+22222+222222222222+22222222222+22222222+22222222222222222222222222222+
-|   # | FIRST NAME | LAST NAME | SALARY |                             |
-+33333+333333333333+33333333333+33333333+33333333333333333333333333333+
-|   # | FIRST NAME | LAST NAME | SALARY |                             |
-+44444+444444444444+44444444444+44444444+44444444444444444444444444444+
-|   1 | Arya       | Stark     |   3000 |                             |
-+66666+666666666666+66666666666+66666666+66666666666666666666666666666+
-|  20 | Jon        | Snow      |   2000 | You know nothing, Jon Snow! |
-+66666+666666666666+66666666666+66666666+66666666666666666666666666666+
-| 300 | Tyrion     | Lannister |   5000 |                             |
-+77777+777777777777+77777777777+77777777+77777777777777777777777777777+`)
-	})
-
-	t.Run("headers & rows & footers", func(t *testing.T) {
-		resetTable()
-
-		tw.AppendHeader(testHeader)
-		tw.AppendHeader(testHeader)
-		tw.AppendRows(testRows)
-		tw.AppendFooter(testFooter)
-		tw.AppendFooter(testFooter)
-		tw.SetTitle("")
-
-		compareOutput(t, tw.Render(), `
-+22222+222222222222+22222222222+22222222+22222222222222222222222222222+
-|   # | FIRST NAME | LAST NAME | SALARY |                             |
-+33333+333333333333+33333333333+33333333+33333333333333333333333333333+
-|   # | FIRST NAME | LAST NAME | SALARY |                             |
-+44444+444444444444+44444444444+44444444+44444444444444444444444444444+
-|   1 | Arya       | Stark     |   3000 |                             |
-+66666+666666666666+66666666666+66666666+66666666666666666666666666666+
-|  20 | Jon        | Snow      |   2000 | You know nothing, Jon Snow! |
-+66666+666666666666+66666666666+66666666+66666666666666666666666666666+
-| 300 | Tyrion     | Lannister |   5000 |                             |
-+88888+888888888888+88888888888+88888888+88888888888888888888888888888+
-|     |            | TOTAL     |  10000 |                             |
-+99999+999999999999+99999999999+99999999+99999999999999999999999999999+
-|     |            | TOTAL     |  10000 |                             |
-+AAAAA+AAAAAAAAAAAA+AAAAAAAAAAA+AAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAA+`)
-	})
-
-	t.Run("title & headers & rows & footers", func(t *testing.T) {
-		resetTable()
-
-		tw.AppendHeader(testHeader)
-		tw.AppendHeader(testHeader)
-		tw.AppendRows(testRows)
-		tw.AppendFooter(testFooter)
-		tw.AppendFooter(testFooter)
-		tw.SetTitle(testTitle1)
-
-		compareOutput(t, tw.Render(), `
-+000000000000000000000000000000000000000000000000000000000000000000000+
-| Game of Thrones                                                     |
-+11111+111111111111+11111111111+11111111+11111111111111111111111111111+
-|   # | FIRST NAME | LAST NAME | SALARY |                             |
-+33333+333333333333+33333333333+33333333+33333333333333333333333333333+
-|   # | FIRST NAME | LAST NAME | SALARY |                             |
-+44444+444444444444+44444444444+44444444+44444444444444444444444444444+
-|   1 | Arya       | Stark     |   3000 |                             |
-+66666+666666666666+66666666666+66666666+66666666666666666666666666666+
-|  20 | Jon        | Snow      |   2000 | You know nothing, Jon Snow! |
-+66666+666666666666+66666666666+66666666+66666666666666666666666666666+
-| 300 | Tyrion     | Lannister |   5000 |                             |
-+88888+888888888888+88888888888+88888888+88888888888888888888888888888+
-|     |            | TOTAL     |  10000 |                             |
-+99999+999999999999+99999999999+99999999+99999999999999999999999999999+
-|     |            | TOTAL     |  10000 |                             |
-+AAAAA+AAAAAAAAAAAA+AAAAAAAAAAA+AAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAA+`)
-	})
-
-	t.Run("title & rows & footers", func(t *testing.T) {
-		resetTable()
-
-		tw.AppendRows(testRows)
-		tw.AppendFooter(testFooter)
-		tw.AppendFooter(testFooter)
-		tw.SetTitle(testTitle1)
-
-		compareOutput(t, tw.Render(), `
-+0000000000000000000000000000000000000000000000000000000000000000+
-| Game of Thrones                                                |
-+11111+11111111+11111111111+1111111+11111111111111111111111111111+
-|   1 | Arya   | Stark     |  3000 |                             |
-+66666+66666666+66666666666+6666666+66666666666666666666666666666+
-|  20 | Jon    | Snow      |  2000 | You know nothing, Jon Snow! |
-+66666+66666666+66666666666+6666666+66666666666666666666666666666+
-| 300 | Tyrion | Lannister |  5000 |                             |
-+88888+88888888+88888888888+8888888+88888888888888888888888888888+
-|     |        | TOTAL     | 10000 |                             |
-+99999+99999999+99999999999+9999999+99999999999999999999999999999+
-|     |        | TOTAL     | 10000 |                             |
-+AAAAA+AAAAAAAA+AAAAAAAAAAA+AAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAA+`)
-	})
-
-	t.Run("title & rows", func(t *testing.T) {
-		resetTable()
-
-		tw.AppendRows(testRows)
-		tw.SetTitle(testTitle1)
-
-		compareOutput(t, tw.Render(), `
-+000000000000000000000000000000000000000000000000000000000000000+
-| Game of Thrones                                               |
-+11111+11111111+11111111111+111111+11111111111111111111111111111+
-|   1 | Arya   | Stark     | 3000 |                             |
-+66666+66666666+66666666666+666666+66666666666666666666666666666+
-|  20 | Jon    | Snow      | 2000 | You know nothing, Jon Snow! |
-+66666+66666666+66666666666+666666+66666666666666666666666666666+
-| 300 | Tyrion | Lannister | 5000 |                             |
-+77777+77777777+77777777777+777777+77777777777777777777777777777+`)
-	})
-}
-
-func TestTable_Render_Horizontal2(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(testHeader)
-	tw.AppendRows(testRows)
-	tw.AppendFooter(testFooter)
-	tw.SetStyle(StyleDefault)
-	tw.SetTitle(testTitle1)
-	tw.Style().Box.Horizontal = &BoxStyleHorizontal{
-		TitleTop:     "-",
-		TitleBottom:  "-",
-		HeaderTop:    "-",
-		HeaderMiddle: "-",
-		HeaderBottom: "=",
-		RowTop:       "-",
-		RowMiddle:    "-",
-		RowBottom:    "-",
-		FooterTop:    "=",
-		FooterMiddle: "-",
-		FooterBottom: "-",
-	}
-	tw.Style().Options.DrawBorder = true
-	tw.Style().Options.SeparateColumns = true
-	tw.Style().Options.SeparateFooter = true
-	tw.Style().Options.SeparateHeader = true
-	tw.Style().Options.SeparateRows = true
-
-	compareOutput(t, tw.Render(), `
-+---------------------------------------------------------------------+
-| Game of Thrones                                                     |
-+-----+------------+-----------+--------+-----------------------------+
-|   # | FIRST NAME | LAST NAME | SALARY |                             |
-+=====+============+===========+========+=============================+
-|   1 | Arya       | Stark     |   3000 |                             |
-+-----+------------+-----------+--------+-----------------------------+
-|  20 | Jon        | Snow      |   2000 | You know nothing, Jon Snow! |
-+-----+------------+-----------+--------+-----------------------------+
-| 300 | Tyrion     | Lannister |   5000 |                             |
-+=====+============+===========+========+=============================+
-|     |            | TOTAL     |  10000 |                             |
-+-----+------------+-----------+--------+-----------------------------+`)
-}
-
 func TestTable_Render_Colored(t *testing.T) {
 	t.Run("simple", func(t *testing.T) {
 		tw := NewWriter()
@@ -1170,6 +987,30 @@ func TestTable_Render_Empty(t *testing.T) {
 	assert.Empty(t, tw.Render())
 }
 
+func TestTable_Render_EmptyWithFooters(t *testing.T) {
+	// the top border has to be drawn in full without headers or data rows
+	tw := NewWriter()
+	tw.AppendFooter(Row{"Total", 10000})
+	compareOutput(t, tw.Render(), `
++-------+-------+
+| TOTAL | 10000 |
++-------+-------+`)
+
+	tw.SetStyle(StyleRounded)
+	compareOutput(t, tw.Render(), `
+╭───────┬───────╮
+│ TOTAL │ 10000 │
+╰───────┴───────╯`)
+
+	tw.SetTitle("Title")
+	compareOutput(t, tw.Render(), `
+╭───────────────╮
+│ Title         │
+├───────┬───────┤
+│ TOTAL │ 10000 │
+╰───────┴───────╯`)
+}
+
 func TestTable_Render_EmptyWithHeaders(t *testing.T) {
 	// Test case for issue #395: empty tables with headers should render bottom border correctly
 	tw := NewWriter()
@@ -1223,30 +1064,6 @@ func TestTable_Render_EmptyWithHeaders(t *testing.T) {
 | KEY      | VALUE    |
 +----------+----------+
 +----------+----------+`)
-}
-
-func TestTable_Render_EmptyWithFooters(t *testing.T) {
-	// the top border has to be drawn in full without headers or data rows
-	tw := NewWriter()
-	tw.AppendFooter(Row{"Total", 10000})
-	compareOutput(t, tw.Render(), `
-+-------+-------+
-| TOTAL | 10000 |
-+-------+-------+`)
-
-	tw.SetStyle(StyleRounded)
-	compareOutput(t, tw.Render(), `
-╭───────┬───────╮
-│ TOTAL │ 10000 │
-╰───────┴───────╯`)
-
-	tw.SetTitle("Title")
-	compareOutput(t, tw.Render(), `
-╭───────────────╮
-│ Title         │
-├───────┬───────┤
-│ TOTAL │ 10000 │
-╰───────┴───────╯`)
 }
 
 func TestTable_Render_Filtered(t *testing.T) {
@@ -1439,6 +1256,223 @@ func TestTable_Render_HiddenColumns(t *testing.T) {
 	})
 }
 
+func TestTable_Render_Horizontal(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(testHeader)
+	tw.AppendHeader(testHeader)
+	tw.AppendRows(testRows)
+	tw.AppendFooter(testFooter)
+	tw.AppendFooter(testFooter)
+	tw.SetStyle(StyleDefault)
+	tw.Style().Options.DrawBorder = true
+	tw.Style().Options.SeparateColumns = true
+	tw.Style().Options.SeparateFooter = true
+	tw.Style().Options.SeparateHeader = true
+	tw.Style().Options.SeparateRows = true
+
+	resetTable := func() {
+		tw.ResetHeaders()
+		tw.ResetRows()
+		tw.ResetFooters()
+	}
+
+	// Customize all BoxStyleHorizontal values with distinct characters
+	// This tests that all horizontal line customization options work correctly
+	tw.Style().Box.Horizontal = &BoxStyleHorizontal{
+		TitleTop:     "0",
+		TitleBottom:  "1",
+		HeaderTop:    "2",
+		HeaderMiddle: "3",
+		HeaderBottom: "4",
+		RowTop:       "5",
+		RowMiddle:    "6",
+		RowBottom:    "7",
+		FooterTop:    "8",
+		FooterMiddle: "9",
+		FooterBottom: "A",
+	}
+
+	t.Run("just rows", func(t *testing.T) {
+		resetTable()
+
+		tw.AppendRows(testRows)
+		tw.SetTitle("")
+
+		compareOutput(t, tw.Render(), `
++55555+55555555+55555555555+555555+55555555555555555555555555555+
+|   1 | Arya   | Stark     | 3000 |                             |
++66666+66666666+66666666666+666666+66666666666666666666666666666+
+|  20 | Jon    | Snow      | 2000 | You know nothing, Jon Snow! |
++66666+66666666+66666666666+666666+66666666666666666666666666666+
+| 300 | Tyrion | Lannister | 5000 |                             |
++77777+77777777+77777777777+777777+77777777777777777777777777777+`)
+	})
+
+	t.Run("headers & rows", func(t *testing.T) {
+		resetTable()
+
+		tw.AppendHeader(testHeader)
+		tw.AppendHeader(testHeader)
+		tw.AppendRows(testRows)
+		tw.SetTitle("")
+
+		compareOutput(t, tw.Render(), `
++22222+222222222222+22222222222+22222222+22222222222222222222222222222+
+|   # | FIRST NAME | LAST NAME | SALARY |                             |
++33333+333333333333+33333333333+33333333+33333333333333333333333333333+
+|   # | FIRST NAME | LAST NAME | SALARY |                             |
++44444+444444444444+44444444444+44444444+44444444444444444444444444444+
+|   1 | Arya       | Stark     |   3000 |                             |
++66666+666666666666+66666666666+66666666+66666666666666666666666666666+
+|  20 | Jon        | Snow      |   2000 | You know nothing, Jon Snow! |
++66666+666666666666+66666666666+66666666+66666666666666666666666666666+
+| 300 | Tyrion     | Lannister |   5000 |                             |
++77777+777777777777+77777777777+77777777+77777777777777777777777777777+`)
+	})
+
+	t.Run("headers & rows & footers", func(t *testing.T) {
+		resetTable()
+
+		tw.AppendHeader(testHeader)
+		tw.AppendHeader(testHeader)
+		tw.AppendRows(testRows)
+		tw.AppendFooter(testFooter)
+		tw.AppendFooter(testFooter)
+		tw.SetTitle("")
+
+		compareOutput(t, tw.Render(), `
++22222+222222222222+22222222222+22222222+22222222222222222222222222222+
+|   # | FIRST NAME | LAST NAME | SALARY |                             |
++33333+333333333333+33333333333+33333333+33333333333333333333333333333+
+|   # | FIRST NAME | LAST NAME | SALARY |                             |
++44444+444444444444+44444444444+44444444+44444444444444444444444444444+
+|   1 | Arya       | Stark     |   3000 |                             |
++66666+666666666666+66666666666+66666666+66666666666666666666666666666+
+|  20 | Jon        | Snow      |   2000 | You know nothing, Jon Snow! |
++66666+666666666666+66666666666+66666666+66666666666666666666666666666+
+| 300 | Tyrion     | Lannister |   5000 |                             |
++88888+888888888888+88888888888+88888888+88888888888888888888888888888+
+|     |            | TOTAL     |  10000 |                             |
++99999+999999999999+99999999999+99999999+99999999999999999999999999999+
+|     |            | TOTAL     |  10000 |                             |
++AAAAA+AAAAAAAAAAAA+AAAAAAAAAAA+AAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAA+`)
+	})
+
+	t.Run("title & headers & rows & footers", func(t *testing.T) {
+		resetTable()
+
+		tw.AppendHeader(testHeader)
+		tw.AppendHeader(testHeader)
+		tw.AppendRows(testRows)
+		tw.AppendFooter(testFooter)
+		tw.AppendFooter(testFooter)
+		tw.SetTitle(testTitle1)
+
+		compareOutput(t, tw.Render(), `
++000000000000000000000000000000000000000000000000000000000000000000000+
+| Game of Thrones                                                     |
++11111+111111111111+11111111111+11111111+11111111111111111111111111111+
+|   # | FIRST NAME | LAST NAME | SALARY |                             |
++33333+333333333333+33333333333+33333333+33333333333333333333333333333+
+|   # | FIRST NAME | LAST NAME | SALARY |                             |
++44444+444444444444+44444444444+44444444+44444444444444444444444444444+
+|   1 | Arya       | Stark     |   3000 |                             |
++66666+666666666666+66666666666+66666666+66666666666666666666666666666+
+|  20 | Jon        | Snow      |   2000 | You know nothing, Jon Snow! |
++66666+666666666666+66666666666+66666666+66666666666666666666666666666+
+| 300 | Tyrion     | Lannister |   5000 |                             |
++88888+888888888888+88888888888+88888888+88888888888888888888888888888+
+|     |            | TOTAL     |  10000 |                             |
++99999+999999999999+99999999999+99999999+99999999999999999999999999999+
+|     |            | TOTAL     |  10000 |                             |
++AAAAA+AAAAAAAAAAAA+AAAAAAAAAAA+AAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAA+`)
+	})
+
+	t.Run("title & rows & footers", func(t *testing.T) {
+		resetTable()
+
+		tw.AppendRows(testRows)
+		tw.AppendFooter(testFooter)
+		tw.AppendFooter(testFooter)
+		tw.SetTitle(testTitle1)
+
+		compareOutput(t, tw.Render(), `
++0000000000000000000000000000000000000000000000000000000000000000+
+| Game of Thrones                                                |
++11111+11111111+11111111111+1111111+11111111111111111111111111111+
+|   1 | Arya   | Stark     |  3000 |                             |
++66666+66666666+66666666666+6666666+66666666666666666666666666666+
+|  20 | Jon    | Snow      |  2000 | You know nothing, Jon Snow! |
++66666+66666666+66666666666+6666666+66666666666666666666666666666+
+| 300 | Tyrion | Lannister |  5000 |                             |
++88888+88888888+88888888888+8888888+88888888888888888888888888888+
+|     |        | TOTAL     | 10000 |                             |
++99999+99999999+99999999999+9999999+99999999999999999999999999999+
+|     |        | TOTAL     | 10000 |                             |
++AAAAA+AAAAAAAA+AAAAAAAAAAA+AAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAA+`)
+	})
+
+	t.Run("title & rows", func(t *testing.T) {
+		resetTable()
+
+		tw.AppendRows(testRows)
+		tw.SetTitle(testTitle1)
+
+		compareOutput(t, tw.Render(), `
++000000000000000000000000000000000000000000000000000000000000000+
+| Game of Thrones                                               |
++11111+11111111+11111111111+111111+11111111111111111111111111111+
+|   1 | Arya   | Stark     | 3000 |                             |
++66666+66666666+66666666666+666666+66666666666666666666666666666+
+|  20 | Jon    | Snow      | 2000 | You know nothing, Jon Snow! |
++66666+66666666+66666666666+666666+66666666666666666666666666666+
+| 300 | Tyrion | Lannister | 5000 |                             |
++77777+77777777+77777777777+777777+77777777777777777777777777777+`)
+	})
+}
+
+func TestTable_Render_Horizontal2(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(testHeader)
+	tw.AppendRows(testRows)
+	tw.AppendFooter(testFooter)
+	tw.SetStyle(StyleDefault)
+	tw.SetTitle(testTitle1)
+	tw.Style().Box.Horizontal = &BoxStyleHorizontal{
+		TitleTop:     "-",
+		TitleBottom:  "-",
+		HeaderTop:    "-",
+		HeaderMiddle: "-",
+		HeaderBottom: "=",
+		RowTop:       "-",
+		RowMiddle:    "-",
+		RowBottom:    "-",
+		FooterTop:    "=",
+		FooterMiddle: "-",
+		FooterBottom: "-",
+	}
+	tw.Style().Options.DrawBorder = true
+	tw.Style().Options.SeparateColumns = true
+	tw.Style().Options.SeparateFooter = true
+	tw.Style().Options.SeparateHeader = true
+	tw.Style().Options.SeparateRows = true
+
+	compareOutput(t, tw.Render(), `
++---------------------------------------------------------------------+
+| Game of Thrones                                                     |
++-----+------------+-----------+--------+-----------------------------+
+|   # | FIRST NAME | LAST NAME | SALARY |                             |
++=====+============+===========+========+=============================+
+|   1 | Arya       | Stark     |   3000 |                             |
++-----+------------+-----------+--------+-----------------------------+
+|  20 | Jon        | Snow      |   2000 | You know nothing, Jon Snow! |
++-----+------------+-----------+--------+-----------------------------+
+| 300 | Tyrion     | Lannister |   5000 |                             |
++=====+============+===========+========+=============================+
+|     |            | TOTAL     |  10000 |                             |
++-----+------------+-----------+--------+-----------------------------+`)
+}
+
 func TestTable_Render_Reset(t *testing.T) {
 	tw := NewWriter()
 	tw.AppendHeader(testHeader)
@@ -1592,6 +1626,91 @@ func TestTable_Render_RowPainter_NoSorting(t *testing.T) {
 	}
 	expectedOut := strings.Join(expectedOutLines, "\n")
 	assert.Equal(t, expectedOut, tw.Render())
+}
+
+func TestTable_Render_Separator(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(testHeader)
+	tw.AppendSeparator() // doesn't make any difference
+	tw.AppendRows(testRows)
+	tw.AppendSeparator()
+	tw.AppendSeparator() // doesn't make any difference
+	tw.AppendRow(testRowMultiLine)
+	tw.AppendSeparator()
+	tw.AppendSeparator() // doesn't make any difference
+	tw.AppendSeparator() // doesn't make any difference
+	tw.AppendRow(Row{11, "Sansa", "Stark", 6000})
+	tw.AppendSeparator() // doesn't make any difference
+	tw.AppendSeparator() // doesn't make any difference
+	tw.AppendSeparator() // doesn't make any difference
+	tw.AppendSeparator() // doesn't make any difference
+	tw.AppendFooter(testFooter)
+	tw.SetStyle(StyleLight)
+
+	compareOutput(t, tw.Render(), `
+┌─────┬────────────┬───────────┬────────┬─────────────────────────────┐
+│   # │ FIRST NAME │ LAST NAME │ SALARY │                             │
+├─────┼────────────┼───────────┼────────┼─────────────────────────────┤
+│   1 │ Arya       │ Stark     │   3000 │                             │
+│  20 │ Jon        │ Snow      │   2000 │ You know nothing, Jon Snow! │
+│ 300 │ Tyrion     │ Lannister │   5000 │                             │
+├─────┼────────────┼───────────┼────────┼─────────────────────────────┤
+│   0 │ Winter     │ Is        │      0 │ Coming.                     │
+│     │            │           │        │ The North Remembers!        │
+│     │            │           │        │ This is known.              │
+├─────┼────────────┼───────────┼────────┼─────────────────────────────┤
+│  11 │ Sansa      │ Stark     │   6000 │                             │
+├─────┼────────────┼───────────┼────────┼─────────────────────────────┤
+│     │            │ TOTAL     │  10000 │                             │
+└─────┴────────────┴───────────┴────────┴─────────────────────────────┘`)
+}
+
+func TestTable_Render_SetWidth_Title(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(testHeader)
+	tw.AppendRows(testRows)
+	tw.AppendFooter(testFooter)
+	tw.SetTitle("Game Of Thrones")
+
+	t.Run("length 20", func(t *testing.T) {
+		tw.SetAllowedRowLength(20)
+
+		expectedOut := []string{
+			"+------------------+",
+			"| Game Of Thrones  |",
+			"+-----+----------- ~",
+			"|   # | FIRST NAME ~",
+			"+-----+----------- ~",
+			"|   1 | Arya       ~",
+			"|  20 | Jon        ~",
+			"| 300 | Tyrion     ~",
+			"+-----+----------- ~",
+			"|     |            ~",
+			"+-----+----------- ~",
+		}
+
+		assert.Equal(t, strings.Join(expectedOut, "\n"), tw.Render())
+	})
+
+	t.Run("length 30", func(t *testing.T) {
+		tw.SetAllowedRowLength(30)
+
+		expectedOut := []string{
+			"+----------------------------+",
+			"| Game Of Thrones            |",
+			"+-----+------------+-------- ~",
+			"|   # | FIRST NAME | LAST NA ~",
+			"+-----+------------+-------- ~",
+			"|   1 | Arya       | Stark   ~",
+			"|  20 | Jon        | Snow    ~",
+			"| 300 | Tyrion     | Lannist ~",
+			"+-----+------------+-------- ~",
+			"|     |            | TOTAL   ~",
+			"+-----+------------+-------- ~",
+		}
+
+		assert.Equal(t, strings.Join(expectedOut, "\n"), tw.Render())
+	})
 }
 
 func TestTable_Render_Sorted(t *testing.T) {
@@ -1752,43 +1871,6 @@ func TestTable_Render_SortedAlphaNumeric(t *testing.T) {
 └───┴─────────────┴────────┴─────────────┴───────────────────┘`)
 }
 
-func TestTable_Render_Separator(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(testHeader)
-	tw.AppendSeparator() // doesn't make any difference
-	tw.AppendRows(testRows)
-	tw.AppendSeparator()
-	tw.AppendSeparator() // doesn't make any difference
-	tw.AppendRow(testRowMultiLine)
-	tw.AppendSeparator()
-	tw.AppendSeparator() // doesn't make any difference
-	tw.AppendSeparator() // doesn't make any difference
-	tw.AppendRow(Row{11, "Sansa", "Stark", 6000})
-	tw.AppendSeparator() // doesn't make any difference
-	tw.AppendSeparator() // doesn't make any difference
-	tw.AppendSeparator() // doesn't make any difference
-	tw.AppendSeparator() // doesn't make any difference
-	tw.AppendFooter(testFooter)
-	tw.SetStyle(StyleLight)
-
-	compareOutput(t, tw.Render(), `
-┌─────┬────────────┬───────────┬────────┬─────────────────────────────┐
-│   # │ FIRST NAME │ LAST NAME │ SALARY │                             │
-├─────┼────────────┼───────────┼────────┼─────────────────────────────┤
-│   1 │ Arya       │ Stark     │   3000 │                             │
-│  20 │ Jon        │ Snow      │   2000 │ You know nothing, Jon Snow! │
-│ 300 │ Tyrion     │ Lannister │   5000 │                             │
-├─────┼────────────┼───────────┼────────┼─────────────────────────────┤
-│   0 │ Winter     │ Is        │      0 │ Coming.                     │
-│     │            │           │        │ The North Remembers!        │
-│     │            │           │        │ This is known.              │
-├─────┼────────────┼───────────┼────────┼─────────────────────────────┤
-│  11 │ Sansa      │ Stark     │   6000 │                             │
-├─────┼────────────┼───────────┼────────┼─────────────────────────────┤
-│     │            │ TOTAL     │  10000 │                             │
-└─────┴────────────┴───────────┴────────┴─────────────────────────────┘`)
-}
-
 func TestTable_Render_Styles(t *testing.T) {
 	tw := NewWriter()
 	tw.AppendHeader(testHeader)
@@ -1904,6 +1986,40 @@ func TestTable_Render_SuppressEmptyColumns_EmptyFirstCell(t *testing.T) {
 	}
 }
 
+func TestTable_Render_SuppressTrailingSpaces(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(testHeader2)
+	tw.AppendRows([]Row{
+		{"U2", "Hey", "2021-04-19 13:37", "Yuh yuh yuh"},
+		{"S12", "Uhhhh", "2021-04-19 13:37", "Some dummy data here"},
+		{"R123", "Lobsters", "2021-04-19 13:37", "I like lobsters"},
+		{"R123", "Some big name here and it's pretty big", "2021-04-19 13:37", "Abcdefghijklmnopqrstuvwxyz"},
+		{"R123", "Small name", "2021-04-19 13:37", "Abcdefghijklmnopqrstuvwxyz"},
+	})
+	tw.SuppressTrailingSpaces()
+
+	tw.Style().Options = OptionsDefault
+	compareOutput(t, tw.Render(), `
++------+----------------------------------------+------------------+----------------------------+
+| ID   | TEXT1                                  | DATE             | TEXT2                      |
++------+----------------------------------------+------------------+----------------------------+
+| U2   | Hey                                    | 2021-04-19 13:37 | Yuh yuh yuh                |
+| S12  | Uhhhh                                  | 2021-04-19 13:37 | Some dummy data here       |
+| R123 | Lobsters                               | 2021-04-19 13:37 | I like lobsters            |
+| R123 | Some big name here and it's pretty big | 2021-04-19 13:37 | Abcdefghijklmnopqrstuvwxyz |
+| R123 | Small name                             | 2021-04-19 13:37 | Abcdefghijklmnopqrstuvwxyz |
++------+----------------------------------------+------------------+----------------------------+`)
+
+	tw.Style().Options = OptionsNoBordersAndSeparators
+	compareOutput(t, tw.Render(), `
+ ID    TEXT1                                   DATE              TEXT2
+ U2    Hey                                     2021-04-19 13:37  Yuh yuh yuh
+ S12   Uhhhh                                   2021-04-19 13:37  Some dummy data here
+ R123  Lobsters                                2021-04-19 13:37  I like lobsters
+ R123  Some big name here and it's pretty big  2021-04-19 13:37  Abcdefghijklmnopqrstuvwxyz
+ R123  Small name                              2021-04-19 13:37  Abcdefghijklmnopqrstuvwxyz`)
+}
+
 func TestTable_Render_TableWithinTable(t *testing.T) {
 	twInner := NewWriter()
 	twInner.AppendHeader(testHeader)
@@ -1967,88 +2083,6 @@ func TestTable_Render_TableWithTransformers(t *testing.T) {
 			fmt.Printf("%#v,\n", line)
 		}
 	}
-}
-
-func TestTable_Render_SetWidth_Title(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(testHeader)
-	tw.AppendRows(testRows)
-	tw.AppendFooter(testFooter)
-	tw.SetTitle("Game Of Thrones")
-
-	t.Run("length 20", func(t *testing.T) {
-		tw.SetAllowedRowLength(20)
-
-		expectedOut := []string{
-			"+------------------+",
-			"| Game Of Thrones  |",
-			"+-----+----------- ~",
-			"|   # | FIRST NAME ~",
-			"+-----+----------- ~",
-			"|   1 | Arya       ~",
-			"|  20 | Jon        ~",
-			"| 300 | Tyrion     ~",
-			"+-----+----------- ~",
-			"|     |            ~",
-			"+-----+----------- ~",
-		}
-
-		assert.Equal(t, strings.Join(expectedOut, "\n"), tw.Render())
-	})
-
-	t.Run("length 30", func(t *testing.T) {
-		tw.SetAllowedRowLength(30)
-
-		expectedOut := []string{
-			"+----------------------------+",
-			"| Game Of Thrones            |",
-			"+-----+------------+-------- ~",
-			"|   # | FIRST NAME | LAST NA ~",
-			"+-----+------------+-------- ~",
-			"|   1 | Arya       | Stark   ~",
-			"|  20 | Jon        | Snow    ~",
-			"| 300 | Tyrion     | Lannist ~",
-			"+-----+------------+-------- ~",
-			"|     |            | TOTAL   ~",
-			"+-----+------------+-------- ~",
-		}
-
-		assert.Equal(t, strings.Join(expectedOut, "\n"), tw.Render())
-	})
-}
-
-func TestTable_Render_SuppressTrailingSpaces(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(testHeader2)
-	tw.AppendRows([]Row{
-		{"U2", "Hey", "2021-04-19 13:37", "Yuh yuh yuh"},
-		{"S12", "Uhhhh", "2021-04-19 13:37", "Some dummy data here"},
-		{"R123", "Lobsters", "2021-04-19 13:37", "I like lobsters"},
-		{"R123", "Some big name here and it's pretty big", "2021-04-19 13:37", "Abcdefghijklmnopqrstuvwxyz"},
-		{"R123", "Small name", "2021-04-19 13:37", "Abcdefghijklmnopqrstuvwxyz"},
-	})
-	tw.SuppressTrailingSpaces()
-
-	tw.Style().Options = OptionsDefault
-	compareOutput(t, tw.Render(), `
-+------+----------------------------------------+------------------+----------------------------+
-| ID   | TEXT1                                  | DATE             | TEXT2                      |
-+------+----------------------------------------+------------------+----------------------------+
-| U2   | Hey                                    | 2021-04-19 13:37 | Yuh yuh yuh                |
-| S12  | Uhhhh                                  | 2021-04-19 13:37 | Some dummy data here       |
-| R123 | Lobsters                               | 2021-04-19 13:37 | I like lobsters            |
-| R123 | Some big name here and it's pretty big | 2021-04-19 13:37 | Abcdefghijklmnopqrstuvwxyz |
-| R123 | Small name                             | 2021-04-19 13:37 | Abcdefghijklmnopqrstuvwxyz |
-+------+----------------------------------------+------------------+----------------------------+`)
-
-	tw.Style().Options = OptionsNoBordersAndSeparators
-	compareOutput(t, tw.Render(), `
- ID    TEXT1                                   DATE              TEXT2
- U2    Hey                                     2021-04-19 13:37  Yuh yuh yuh
- S12   Uhhhh                                   2021-04-19 13:37  Some dummy data here
- R123  Lobsters                                2021-04-19 13:37  I like lobsters
- R123  Some big name here and it's pretty big  2021-04-19 13:37  Abcdefghijklmnopqrstuvwxyz
- R123  Small name                              2021-04-19 13:37  Abcdefghijklmnopqrstuvwxyz`)
 }
 
 func TestTable_Render_WidthEnforcer(t *testing.T) {
@@ -2290,39 +2324,5 @@ func TestTable_Render_WrapHeaderFooter(t *testing.T) {
 | 1 | node-01.rack-7 | us-east-1a |
 | 2 | n2 | us-east-1b |
 |  | Total Hosts In Cluster | 2 |`)
-	})
-}
-
-func TestTable_Render_AutoIndex_EdgeCases(t *testing.T) {
-	// degenerate tables with auto-index should render without panicking
-	assert.NotPanics(t, func() {
-		tw := NewWriter()
-		tw.SetAutoIndex(true)
-		assert.Empty(t, tw.Render())
-	})
-	assert.NotPanics(t, func() {
-		tw := NewWriter()
-		tw.AppendSeparator()
-		tw.SetAutoIndex(true)
-		tw.Render()
-	})
-	assert.NotPanics(t, func() {
-		tw := NewWriter()
-		tw.AppendHeader(Row{"A", "B"})
-		tw.AppendRow(Row{"1", "2"})
-		tw.SetColumnConfigs([]ColumnConfig{
-			{Number: 1, Hidden: true},
-			{Number: 2, Hidden: true},
-		})
-		tw.SetAutoIndex(true)
-		tw.Render()
-	})
-	assert.NotPanics(t, func() {
-		tw := NewWriter()
-		tw.AppendHeader(Row{"A"})
-		tw.AppendRow(Row{""})
-		tw.SuppressEmptyColumns()
-		tw.SetAutoIndex(true)
-		tw.Render()
 	})
 }

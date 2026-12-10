@@ -28,16 +28,6 @@ func (t *myMockOutputMirror) Write(p []byte) (n int, err error) {
 	return len(p), nil
 }
 
-func TestNewWriter(t *testing.T) {
-	lw := NewWriter()
-	assert.NotNil(t, lw.Style())
-	assert.Equal(t, StyleDefault, *lw.Style())
-
-	lw.SetStyle(StyleConnectedBold)
-	assert.NotNil(t, lw.Style())
-	assert.Equal(t, StyleConnectedBold, *lw.Style())
-}
-
 func TestList_AppendItem(t *testing.T) {
 	list := List{}
 	assert.Equal(t, 0, list.Length())
@@ -159,4 +149,14 @@ func TestList_UnIndentAll(t *testing.T) {
 	// Ensure level is still 0 after 2 consecutive calls
 	list.UnIndentAll()
 	assert.Equal(t, 0, list.level)
+}
+
+func TestNewWriter(t *testing.T) {
+	lw := NewWriter()
+	assert.NotNil(t, lw.Style())
+	assert.Equal(t, StyleDefault, *lw.Style())
+
+	lw.SetStyle(StyleConnectedBold)
+	assert.NotNil(t, lw.Style())
+	assert.Equal(t, StyleConnectedBold, *lw.Style())
 }

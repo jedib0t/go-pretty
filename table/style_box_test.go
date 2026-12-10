@@ -6,56 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestNewBoxStyleHorizontal(t *testing.T) {
-	t.Run("empty string", func(t *testing.T) {
-		horizontal := NewBoxStyleHorizontal("")
-		assert.NotNil(t, horizontal)
-		assert.Equal(t, "", horizontal.TitleTop)
-		assert.Equal(t, "", horizontal.TitleBottom)
-		assert.Equal(t, "", horizontal.HeaderTop)
-		assert.Equal(t, "", horizontal.HeaderMiddle)
-		assert.Equal(t, "", horizontal.HeaderBottom)
-		assert.Equal(t, "", horizontal.RowTop)
-		assert.Equal(t, "", horizontal.RowMiddle)
-		assert.Equal(t, "", horizontal.RowBottom)
-		assert.Equal(t, "", horizontal.FooterTop)
-		assert.Equal(t, "", horizontal.FooterMiddle)
-		assert.Equal(t, "", horizontal.FooterBottom)
-	})
-
-	t.Run("single character", func(t *testing.T) {
-		horizontal := NewBoxStyleHorizontal("-")
-		assert.NotNil(t, horizontal)
-		assert.Equal(t, "-", horizontal.TitleTop)
-		assert.Equal(t, "-", horizontal.TitleBottom)
-		assert.Equal(t, "-", horizontal.HeaderTop)
-		assert.Equal(t, "-", horizontal.HeaderMiddle)
-		assert.Equal(t, "-", horizontal.HeaderBottom)
-		assert.Equal(t, "-", horizontal.RowTop)
-		assert.Equal(t, "-", horizontal.RowMiddle)
-		assert.Equal(t, "-", horizontal.RowBottom)
-		assert.Equal(t, "-", horizontal.FooterTop)
-		assert.Equal(t, "-", horizontal.FooterMiddle)
-		assert.Equal(t, "-", horizontal.FooterBottom)
-	})
-
-	t.Run("multi-character string", func(t *testing.T) {
-		horizontal := NewBoxStyleHorizontal("═══")
-		assert.NotNil(t, horizontal)
-		assert.Equal(t, "═══", horizontal.TitleTop)
-		assert.Equal(t, "═══", horizontal.TitleBottom)
-		assert.Equal(t, "═══", horizontal.HeaderTop)
-		assert.Equal(t, "═══", horizontal.HeaderMiddle)
-		assert.Equal(t, "═══", horizontal.HeaderBottom)
-		assert.Equal(t, "═══", horizontal.RowTop)
-		assert.Equal(t, "═══", horizontal.RowMiddle)
-		assert.Equal(t, "═══", horizontal.RowBottom)
-		assert.Equal(t, "═══", horizontal.FooterTop)
-		assert.Equal(t, "═══", horizontal.FooterMiddle)
-		assert.Equal(t, "═══", horizontal.FooterBottom)
-	})
-}
-
 func TestBoxStyle_ensureHorizontalInitialized(t *testing.T) {
 	t.Run("nil horizontal initializes with MiddleHorizontal", func(t *testing.T) {
 		bs := &BoxStyle{
@@ -224,5 +174,55 @@ func TestBoxStyle_middleHorizontal(t *testing.T) {
 		// Should use the custom values, not MiddleHorizontal
 		assert.Equal(t, "custom-title", bs.middleHorizontal(separatorTypeTitleTop))
 		assert.Equal(t, "custom-row", bs.middleHorizontal(separatorTypeRowMiddle))
+	})
+}
+
+func TestNewBoxStyleHorizontal(t *testing.T) {
+	t.Run("empty string", func(t *testing.T) {
+		horizontal := NewBoxStyleHorizontal("")
+		assert.NotNil(t, horizontal)
+		assert.Equal(t, "", horizontal.TitleTop)
+		assert.Equal(t, "", horizontal.TitleBottom)
+		assert.Equal(t, "", horizontal.HeaderTop)
+		assert.Equal(t, "", horizontal.HeaderMiddle)
+		assert.Equal(t, "", horizontal.HeaderBottom)
+		assert.Equal(t, "", horizontal.RowTop)
+		assert.Equal(t, "", horizontal.RowMiddle)
+		assert.Equal(t, "", horizontal.RowBottom)
+		assert.Equal(t, "", horizontal.FooterTop)
+		assert.Equal(t, "", horizontal.FooterMiddle)
+		assert.Equal(t, "", horizontal.FooterBottom)
+	})
+
+	t.Run("single character", func(t *testing.T) {
+		horizontal := NewBoxStyleHorizontal("-")
+		assert.NotNil(t, horizontal)
+		assert.Equal(t, "-", horizontal.TitleTop)
+		assert.Equal(t, "-", horizontal.TitleBottom)
+		assert.Equal(t, "-", horizontal.HeaderTop)
+		assert.Equal(t, "-", horizontal.HeaderMiddle)
+		assert.Equal(t, "-", horizontal.HeaderBottom)
+		assert.Equal(t, "-", horizontal.RowTop)
+		assert.Equal(t, "-", horizontal.RowMiddle)
+		assert.Equal(t, "-", horizontal.RowBottom)
+		assert.Equal(t, "-", horizontal.FooterTop)
+		assert.Equal(t, "-", horizontal.FooterMiddle)
+		assert.Equal(t, "-", horizontal.FooterBottom)
+	})
+
+	t.Run("multi-character string", func(t *testing.T) {
+		horizontal := NewBoxStyleHorizontal("═══")
+		assert.NotNil(t, horizontal)
+		assert.Equal(t, "═══", horizontal.TitleTop)
+		assert.Equal(t, "═══", horizontal.TitleBottom)
+		assert.Equal(t, "═══", horizontal.HeaderTop)
+		assert.Equal(t, "═══", horizontal.HeaderMiddle)
+		assert.Equal(t, "═══", horizontal.HeaderBottom)
+		assert.Equal(t, "═══", horizontal.RowTop)
+		assert.Equal(t, "═══", horizontal.RowMiddle)
+		assert.Equal(t, "═══", horizontal.RowBottom)
+		assert.Equal(t, "═══", horizontal.FooterTop)
+		assert.Equal(t, "═══", horizontal.FooterMiddle)
+		assert.Equal(t, "═══", horizontal.FooterBottom)
 	})
 }

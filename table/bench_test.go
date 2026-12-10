@@ -34,6 +34,19 @@ func benchGenerateTableSmall() Writer {
 	return tw
 }
 
+func BenchmarkTable_Filter_RegexMatch(b *testing.B) {
+	tw := benchGenerateTable(1000, 3)
+	tw.FilterBy([]FilterBy{
+		{Number: 1, Operator: RegexMatch, Value: `^value [0-9]?[02468]0?-1$`},
+	})
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		benchResultStr = tw.Render()
+	}
+}
+
 func BenchmarkTable_Render(b *testing.B) {
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
@@ -52,13 +65,6 @@ func BenchmarkTable_RenderHTML(b *testing.B) {
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		benchResultStr = benchGenerateTableSmall().RenderHTML()
-	}
-}
-
-func BenchmarkTable_RenderMarkdown(b *testing.B) {
-	b.ReportAllocs()
-	for i := 0; i < b.N; i++ {
-		benchResultStr = benchGenerateTableSmall().RenderMarkdown()
 	}
 }
 
@@ -83,15 +89,9 @@ func BenchmarkTable_RenderLargeColored(b *testing.B) {
 	}
 }
 
-func BenchmarkTable_Filter_RegexMatch(b *testing.B) {
-	tw := benchGenerateTable(1000, 3)
-	tw.FilterBy([]FilterBy{
-		{Number: 1, Operator: RegexMatch, Value: `^value [0-9]?[02468]0?-1$`},
-	})
-
+func BenchmarkTable_RenderMarkdown(b *testing.B) {
 	b.ReportAllocs()
-	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		benchResultStr = tw.Render()
+		benchResultStr = benchGenerateTableSmall().RenderMarkdown()
 	}
 }

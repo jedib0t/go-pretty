@@ -470,12 +470,22 @@ func TestTable_SetOutputMirror(t *testing.T) {
 	assert.Equal(t, expectedOut+"\n", mockOutputMirror.mirroredOutput)
 }
 
-func TestTable_SePageSize(t *testing.T) {
+func TestTable_SetPageSize(t *testing.T) {
 	table := Table{}
 	assert.Equal(t, 0, table.pager.size)
 
 	table.SetPageSize(13)
 	assert.Equal(t, 13, table.pager.size)
+}
+
+func TestTable_SetStyle(t *testing.T) {
+	table := Table{}
+	assert.NotNil(t, table.Style())
+	assert.Equal(t, StyleDefault, *table.Style())
+
+	table.SetStyle(StyleDefault)
+	assert.NotNil(t, table.Style())
+	assert.Equal(t, StyleDefault, *table.Style())
 }
 
 func TestTable_SortByColumn(t *testing.T) {
@@ -487,14 +497,4 @@ func TestTable_SortByColumn(t *testing.T) {
 
 	table.SortBy([]SortBy{{Name: "First Name", Mode: Dsc}, {Name: "Last Name", Mode: Asc}})
 	assert.Equal(t, 2, len(table.sortBy))
-}
-
-func TestTable_SetStyle(t *testing.T) {
-	table := Table{}
-	assert.NotNil(t, table.Style())
-	assert.Equal(t, StyleDefault, *table.Style())
-
-	table.SetStyle(StyleDefault)
-	assert.NotNil(t, table.Style())
-	assert.Equal(t, StyleDefault, *table.Style())
 }

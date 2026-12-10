@@ -35,23 +35,6 @@ func TestAutoIndexColumnID(t *testing.T) {
 	assert.Equal(t, "AAAA", AutoIndexColumnID(18278))
 }
 
-func TestIsNumber(t *testing.T) {
-	assert.True(t, isNumber(int(1)))
-	assert.True(t, isNumber(int8(1)))
-	assert.True(t, isNumber(int16(1)))
-	assert.True(t, isNumber(int32(1)))
-	assert.True(t, isNumber(int64(1)))
-	assert.True(t, isNumber(uint(1)))
-	assert.True(t, isNumber(uint8(1)))
-	assert.True(t, isNumber(uint16(1)))
-	assert.True(t, isNumber(uint32(1)))
-	assert.True(t, isNumber(uint64(1)))
-	assert.True(t, isNumber(float32(1)))
-	assert.True(t, isNumber(float64(1)))
-	assert.False(t, isNumber("1"))
-	assert.False(t, isNumber(nil))
-}
-
 func Test_convertValueToString(t *testing.T) {
 	t.Run("int types", func(t *testing.T) {
 		assert.Equal(t, "0", convertValueToString(int(0)))
@@ -146,6 +129,23 @@ func Test_convertValueToString(t *testing.T) {
 		assert.Equal(t, "32767", convertValueToString(int16(32767)))
 		assert.Equal(t, "65535", convertValueToString(uint16(65535)))
 	})
+}
+
+func TestIsNumber(t *testing.T) {
+	assert.True(t, isNumber(int(1)))
+	assert.True(t, isNumber(int8(1)))
+	assert.True(t, isNumber(int16(1)))
+	assert.True(t, isNumber(int32(1)))
+	assert.True(t, isNumber(int64(1)))
+	assert.True(t, isNumber(uint(1)))
+	assert.True(t, isNumber(uint8(1)))
+	assert.True(t, isNumber(uint16(1)))
+	assert.True(t, isNumber(uint32(1)))
+	assert.True(t, isNumber(uint64(1)))
+	assert.True(t, isNumber(float32(1)))
+	assert.True(t, isNumber(float64(1)))
+	assert.False(t, isNumber("1"))
+	assert.False(t, isNumber(nil))
 }
 
 func Test_objAsSlice(t *testing.T) {

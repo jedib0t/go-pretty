@@ -71,21 +71,6 @@ func TestAlign_Apply(t *testing.T) {
 	assert.Equal(t, "+5.43x      ", AlignAuto.Apply("+5.43x", 12))
 }
 
-func TestAlign_Apply_JustifyCJKOverflow(t *testing.T) {
-	// U+4222 (䈢) has display width 2; the string below has display width 42,
-	// which exceeds maxLength=40. AlignJustify.Apply must not panic.
-	cell := "0000000000000000000000000000000000 0000䈢0"
-	assert.NotPanics(t, func() {
-		assert.Equal(t, cell, AlignJustify.Apply(cell, 40))
-	})
-
-	// Further sanity checks: any CJK-only cell whose display width exceeds
-	// maxLength must also be returned unchanged without panicking.
-	assert.NotPanics(t, func() {
-		assert.Equal(t, "中文", AlignJustify.Apply("中文", 3))
-	})
-}
-
 func TestAlign_Apply_ColoredText(t *testing.T) {
 	// AlignDefault & AlignLeft are the same
 	assert.Equal(t, "\x1b[33mJon Snow\x1b[0m    ", AlignDefault.Apply("\x1b[33mJon Snow\x1b[0m", 12))
@@ -138,6 +123,21 @@ func TestAlign_Apply_EscapeSequenceSpaces(t *testing.T) {
 	t.Run("title only", func(t *testing.T) {
 		title := "\x1b]0;my title\a"
 		assert.Equal(t, title+"    ", AlignJustify.Apply(title, 4))
+	})
+}
+
+func TestAlign_Apply_JustifyCJKOverflow(t *testing.T) {
+	// U+4222 (䈢) has display width 2; the string below has display width 42,
+	// which exceeds maxLength=40. AlignJustify.Apply must not panic.
+	cell := "0000000000000000000000000000000000 0000䈢0"
+	assert.NotPanics(t, func() {
+		assert.Equal(t, cell, AlignJustify.Apply(cell, 40))
+	})
+
+	// Further sanity checks: any CJK-only cell whose display width exceeds
+	// maxLength must also be returned unchanged without panicking.
+	assert.NotPanics(t, func() {
+		assert.Equal(t, "中文", AlignJustify.Apply("中文", 3))
 	})
 }
 

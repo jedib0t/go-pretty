@@ -36,9 +36,9 @@ test-race:
 # Code quality targets
 # ============================================================================
 
-## cyclo: Check cyclomatic complexity (warns if complexity > 13)
+## cyclo: Check cyclomatic complexity of non-test code (warns if complexity > 13)
 cyclo:
-	gocyclo -over 13 ./*/*.go
+	gocyclo -over 13 -ignore '_test\.go$$' ./*/*.go
 
 ## fmt: Format code and organize imports
 fmt:

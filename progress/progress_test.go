@@ -100,12 +100,30 @@ func TestProgress_Log(t *testing.T) {
 	assert.Len(t, p.logsToRender, 1)
 }
 
+func TestProgress_OverallTrackerDisappearsCase(t *testing.T) {
+	p := &Progress{}
+	p.overallTracker = &Tracker{Total: 1, done: true}
+	p.AppendTracker(&Tracker{Total: 1})
+
+	assert.Equal(t, false, p.overallTracker.IsDone())
+}
+
 func TestProgress_SetAutoStop(t *testing.T) {
 	p := Progress{}
 	assert.False(t, p.autoStop)
 
 	p.SetAutoStop(true)
 	assert.True(t, p.autoStop)
+}
+
+func TestProgress_SetMessageLength(t *testing.T) {
+	p := Progress{}
+	assert.Equal(t, 0, p.lengthMessage)
+
+	p.SetMessageLength(80)
+	assert.Equal(t, 80, p.lengthMessage)
+	p.SetMessageWidth(81)
+	assert.Equal(t, 81, p.lengthMessage)
 }
 
 func TestProgress_SetNumTrackersExpected(t *testing.T) {
@@ -146,16 +164,6 @@ func TestProgress_SetStyle(t *testing.T) {
 
 	p.SetStyle(StyleCircle)
 	assert.Equal(t, StyleCircle.Name, p.Style().Name)
-}
-
-func TestProgress_SetMessageLength(t *testing.T) {
-	p := Progress{}
-	assert.Equal(t, 0, p.lengthMessage)
-
-	p.SetMessageLength(80)
-	assert.Equal(t, 80, p.lengthMessage)
-	p.SetMessageWidth(81)
-	assert.Equal(t, 81, p.lengthMessage)
 }
 
 func TestProgress_SetTrackerLength(t *testing.T) {
@@ -250,14 +258,6 @@ func TestProgress_Style(t *testing.T) {
 
 	assert.NotNil(t, p.Style())
 	assert.Equal(t, StyleDefault.Name, p.Style().Name)
-}
-
-func TestProgress_OverallTrackerDisappearsCase(t *testing.T) {
-	p := &Progress{}
-	p.overallTracker = &Tracker{Total: 1, done: true}
-	p.AppendTracker(&Tracker{Total: 1})
-
-	assert.Equal(t, false, p.overallTracker.IsDone())
 }
 
 func TestProgress_watchTerminalSize(t *testing.T) {
