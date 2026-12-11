@@ -198,6 +198,7 @@ func TestNewNumberTransformerSign(t *testing.T) {
 		{"%+d%%", -5, "-5%"},
 		{"%+d%%", 5, "+5%"},
 		{"%d%% +", -5, "-5% +"},
+		{"%+d%", 5, "+5%!(NOVERB)"},
 	} {
 		t.Run(fmt.Sprintf("%s/%v", test.format, test.value), func(t *testing.T) {
 			assert.Equal(t, test.expected, StripEscape(NewNumberTransformer(test.format)(test.value)))
@@ -322,6 +323,11 @@ func TestNewUnixTimeTransformer(t *testing.T) {
 	assert.Equal(t, expected, transformer(inUnixTime*1000000000), "nanoseconds")
 	assert.Equal(t, "1969-12-31T23:59:59Z", transformer(int64(-1)))
 	assert.Equal(t, "1677-09-21T00:12:43Z", transformer(int64(math.MinInt64)))
+	// the smallest timestamp read in each unit, and the largest in seconds
+	assert.Equal(t, "2286-11-20T17:46:39Z", transformer(int64(9999999999)), "seconds")
+	assert.Equal(t, "1970-04-26T17:46:40Z", transformer(int64(10000000000)), "milliseconds")
+	assert.Equal(t, "1970-04-26T17:46:40Z", transformer(int64(10000000000000)), "microseconds")
+	assert.Equal(t, "1970-04-26T17:46:40Z", transformer(int64(10000000000000000)), "nanoseconds")
 	// the epoch is a time that was never set
 	assert.Equal(t, "", transformer(int64(0)))
 	assert.Equal(t, "", transformer("0"))

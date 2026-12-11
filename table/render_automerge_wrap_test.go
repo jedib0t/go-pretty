@@ -396,6 +396,27 @@ func TestTable_Render_AutoMerge_Wrap(t *testing.T) {
 +------------+----+----+`)
 	})
 
+	t.Run("stacked column VAlignTop stacks like the default", func(t *testing.T) {
+		tw := NewWriter()
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Name: "C1", AutoMerge: true, WidthMax: 10, WidthMaxEnforcer: text.WrapSoft},
+			{Name: "C2"},
+			{Name: "C3", VAlign: text.VAlignTop},
+		})
+		tw.AppendHeader(Row{"C1", "C2", "C3"})
+		tw.AppendRow(Row{"very long row value that wraps", "x", "1"})
+		tw.AppendRow(Row{"very long row value that wraps", "y", "2"})
+
+		compareOutput(t, tw.Render(), `
++------------+----+----+
+| C1         | C2 | C3 |
++------------+----+----+
+| very long  | x  | 1  |
+| row value  | y  | 2  |
+| that wraps |    |    |
++------------+----+----+`)
+	})
+
 	t.Run("gated off when rows are separated", func(t *testing.T) {
 		tw := newMergedTable(10)
 		tw.SetStyle(StyleLight)

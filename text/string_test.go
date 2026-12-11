@@ -72,6 +72,7 @@ func TestInsertEveryN(t *testing.T) {
 	assert.Equal(t, "a\u0301-b-c", InsertEveryN("a\u0301bc", '-', 1))
 	assert.Equal(t, "a-b-c\n", InsertEveryN("abc\n", '-', 1))
 	assert.Equal(t, "\u0301\n", InsertEveryN("\u0301\n", '-', 1))
+	assert.Equal(t, "ab\u200b-cd", InsertEveryN("ab\u200bcd", '-', 2))
 	// the count restarts on every line
 	assert.Equal(t, "a-b\nc", InsertEveryN("ab\nc", '-', 1))
 	assert.Equal(t, "ab-c\nab-c", InsertEveryN("abc\nabc", '-', 2))
@@ -170,6 +171,13 @@ func TestOverrideRuneWidthEastAsianWidth(t *testing.T) {
 	assert.Equal(t, 1, StringWidthWithoutEscSequences("█"), "Block element should always be width 1, even when EastAsianWidth is false")
 	assert.Equal(t, 1, StringWidthWithoutEscSequences("▒"), "Block element should always be width 1, even when EastAsianWidth is false")
 	assert.Equal(t, 1, StringWidthWithoutEscSequences("▓"), "Block element should always be width 1, even when EastAsianWidth is false")
+
+	// The first and the last rune of each of those ranges.
+	OverrideRuneWidthEastAsianWidth(true)
+	for _, r := range []rune{'\u2500', '\u257f', '\u2580', '\u259f'} {
+		assert.Equal(t, 1, RuneWidth(r), "%U", r)
+	}
+	OverrideRuneWidthEastAsianWidth(false)
 
 	// Verify that actual East Asian characters are still handled correctly.
 	// Note: The runewidth library reports 'ツ' as width 2 regardless of the
@@ -281,6 +289,7 @@ func TestRepeatAndTrim(t *testing.T) {
 	assert.Equal(t, "GhostGhost", RepeatAndTrim("Ghost", 10))
 	assert.Equal(t, "───", RepeatAndTrim("─", 3))
 	assert.Equal(t, "", RepeatAndTrim("Ghost", -5))
+	assert.Equal(t, "", RepeatAndTrim("\x1b[33mGhost\x1b[0m", 0))
 	// the display width is what counts, not the number of runes
 	assert.Equal(t, "生命生", RepeatAndTrim("生命", 6))
 	assert.Equal(t, "生命", RepeatAndTrim("生命", 5))
@@ -440,6 +449,9 @@ func TestStringWidth(t *testing.T) {
 	assert.Equal(t, 10, StringWidth("Ghost 生命"))
 	assert.Equal(t, 17, StringWidth("\x1b[33mGhost 生命\x1b[0m"))
 	assert.Equal(t, 4, StringWidth("┌──┐"))
+	// a cluster is as wide as the first rune in it with a width: the Syriac
+	// abbreviation mark has none, and goes with the letter after it
+	assert.Equal(t, 1, StringWidth("\u070fa"))
 }
 
 func ExampleStringWidthWithoutEscSequences() {

@@ -18,4 +18,7 @@ func TestHyperlink(t *testing.T) {
 	assert.Equal(t, "\x1b]8;;https://example.com/ab\x1b\\Ghost\x1b]8;;\x1b\\",
 		Hyperlink("https://example.com/a\x07b", "Ghost"))
 	assert.Equal(t, "Ghost", Hyperlink("\x1b\x07\n", "Ghost"))
+	// a space is not a control character
+	assert.Equal(t, "\x1b]8;;https://example.com/a b\x1b\\Ghost\x1b]8;;\x1b\\",
+		Hyperlink("https://example.com/a b", "Ghost"))
 }

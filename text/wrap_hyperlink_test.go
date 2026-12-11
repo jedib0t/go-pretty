@@ -44,6 +44,21 @@ func TestWrapHyperlinks(t *testing.T) {
 		}
 	})
 
+	t.Run("boundaries", func(t *testing.T) {
+		link := func(s string) string { return Hyperlink("http://a.test", s) }
+		for _, wrap := range hyperlinkWrappers {
+			t.Run(wrap.name, func(t *testing.T) {
+				// a link that fits is returned as it is, with its spaces
+				assert.Equal(t, link("a  b"), wrap.fn(link("a  b"), 4))
+				// text that just fits in the rest of the line stays on it
+				assert.Equal(t, link("abc")+"\n"+link("def"), wrap.fn(link("abcdef"), 3))
+				assert.Equal(t, link("ab cd")+"\n"+link("ef"), wrap.fn(link("ab cd ef"), 5))
+				// a rune wider than a line is not put after an empty line
+				assert.Equal(t, link("生")+"\n"+link("a"), wrap.fn(link("生a"), 1))
+			})
+		}
+	})
+
 	t.Run("adjacent links", func(t *testing.T) {
 		left, right := "\x1b]8;;https://left.test/\x1b\\", "\x1b]8;;https://right.test/\x1b\\"
 		close := "\x1b]8;;\x1b\\"

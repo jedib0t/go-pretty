@@ -116,6 +116,11 @@ func TestList_RenderHTML_Complex(t *testing.T) {
 	assert.Equal(t, expectedOut, lw.RenderHTML())
 }
 
+func TestList_RenderHTML_Empty(t *testing.T) {
+	lw := NewWriter()
+	assert.Equal(t, "", lw.RenderHTML())
+}
+
 func TestList_RenderHTML_EscapedCSSClass(t *testing.T) {
 	lw := NewWriter()
 	lw.AppendItem("Game Of Thrones")

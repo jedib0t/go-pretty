@@ -110,6 +110,11 @@ func TestColor_CSSClasses(t *testing.T) {
 		assert.Equal(t, "bg-256-0-0-0", Bg256Color(0).CSSClasses())   // Black
 		assert.Equal(t, "bg-256-255-0-0", Bg256Color(9).CSSClasses()) // Bright red
 		assert.Contains(t, Bg256Color(200).CSSClasses(), "bg-256-")
+		assert.Equal(t, "bg-256-238-238-238", Bg256Color(255).CSSClasses())
+
+		// just past the last 256-color: not a 256-color, and no CSS class
+		assert.Equal(t, "", (Fg256Color(255) + 1).CSSClasses())
+		assert.Equal(t, "", (Bg256Color(255) + 1).CSSClasses())
 
 		// Regular colors still work
 		assert.Equal(t, "fg-red", FgRed.CSSClasses())
@@ -153,6 +158,10 @@ func TestColor_EscapeSeq(t *testing.T) {
 		assert.Equal(t, "\x1b[48;5;0m", Bg256Color(0).EscapeSeq())
 		assert.Equal(t, "\x1b[48;5;200m", Bg256Color(200).EscapeSeq())
 		assert.Equal(t, "\x1b[48;5;255m", Bg256Color(255).EscapeSeq())
+
+		// just past the last 256-color: used as a code of its own
+		assert.Equal(t, "\x1b[1256m", (Fg256Color(255) + 1).EscapeSeq())
+		assert.Equal(t, "\x1b[2256m", (Bg256Color(255) + 1).EscapeSeq())
 
 		// Regular colors still work
 		assert.Equal(t, "\x1b[31m", FgRed.EscapeSeq())
@@ -237,17 +246,12 @@ func TestColor256ToRGB_Indirect(t *testing.T) {
 	assert.Equal(t, "fg-256-255-0-0", Fg256Color(9).CSSClasses()) // Bright red
 
 	// RGB cube (16-231) - test first and last
-	css16 := Fg256Color(16).CSSClasses()
-	assert.Contains(t, css16, "fg-256-")
-	css231 := Fg256Color(231).CSSClasses()
-	assert.Contains(t, css231, "fg-256-")
-	assert.Contains(t, css231, "255") // Should be white (255,255,255)
+	assert.Equal(t, "fg-256-0-0-0", Fg256Color(16).CSSClasses())
+	assert.Equal(t, "fg-256-255-255-255", Fg256Color(231).CSSClasses())
 
 	// Grayscale (232-255) - test first and last
-	css232 := Fg256Color(232).CSSClasses()
-	assert.Contains(t, css232, "fg-256-")
-	css255 := Fg256Color(255).CSSClasses()
-	assert.Contains(t, css255, "fg-256-")
+	assert.Equal(t, "fg-256-8-8-8", Fg256Color(232).CSSClasses())
+	assert.Equal(t, "fg-256-238-238-238", Fg256Color(255).CSSClasses())
 }
 
 func ExampleColors_CSSClasses() {
@@ -312,6 +316,10 @@ func TestColors_EscapeSeq(t *testing.T) {
 
 		// Multiple 256-colors
 		assert.Equal(t, "\x1b[38;5;100;48;5;200m", Colors{Fg256Color(100), Bg256Color(200)}.EscapeSeq())
+		// the first and last of each range, and just past the last
+		assert.Equal(t, "\x1b[38;5;0;48;5;0m", Colors{Fg256Color(0), Bg256Color(0)}.EscapeSeq())
+		assert.Equal(t, "\x1b[38;5;255;48;5;255m", Colors{Fg256Color(255), Bg256Color(255)}.EscapeSeq())
+		assert.Equal(t, "\x1b[1256;2256m", Colors{Fg256Color(255) + 1, Bg256Color(255) + 1}.EscapeSeq())
 
 		// Mixed regular and 256-colors
 		assert.Equal(t, "\x1b[1;38;5;123m", Colors{Bold, Fg256Color(123)}.EscapeSeq())
