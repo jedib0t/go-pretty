@@ -394,4 +394,9 @@ func TestIndeterminateIndicatorPacManChomp_TinyMaxLen(t *testing.T) {
 			}, "maxLen=%d", maxLen)
 		}
 	}
+
+	// a 1-char bar still has something in it
+	for idx := 0; idx < 5; idx++ {
+		assert.NotEmpty(t, generator(1).Text)
+	}
 }

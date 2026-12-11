@@ -85,6 +85,29 @@ func TestTable_sortRows_CustomLess(t *testing.T) {
 	})
 }
 
+func TestTable_sortRows_IgnoreCase(t *testing.T) {
+	// values that differ only in case are ordered by their case: upper-case
+	// first going up, and lower-case first going down
+	for _, test := range []struct {
+		rows     []Row
+		mode     SortMode
+		expected []int
+	}{
+		{[]Row{{"A"}, {"a"}, {"B"}, {"b"}}, Asc, []int{0, 1, 2, 3}},
+		{[]Row{{"A"}, {"a"}, {"B"}, {"b"}}, Dsc, []int{3, 2, 1, 0}},
+		{[]Row{{"b"}, {"B"}, {"a"}, {"A"}}, Asc, []int{3, 2, 1, 0}},
+		{[]Row{{"b"}, {"B"}, {"a"}, {"A"}}, Dsc, []int{0, 1, 2, 3}},
+	} {
+		table := Table{}
+		table.AppendRows(test.rows)
+		table.SetStyle(StyleDefault)
+		table.initForRenderRows()
+
+		table.SortBy([]SortBy{{Number: 1, Mode: test.mode, IgnoreCase: true}})
+		assert.Equal(t, test.expected, table.getSortedRowIndices(), "%v %v", test.rows, test.mode)
+	}
+}
+
 func TestTable_sortRows_InvalidMode(t *testing.T) {
 	table := Table{}
 	table.AppendRows([]Row{

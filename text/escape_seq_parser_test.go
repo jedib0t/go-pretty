@@ -461,6 +461,22 @@ func TestEscSeqParser_CodeOrder(t *testing.T) {
 		{"256-color without an index is skipped whole", "\x1b[31m\x1b[38;5m", "\x1b[31m"},
 		{"38 with nothing after it is not a color", "\x1b[31m\x1b[38m", "\x1b[31;38m"},
 		{"48 with an unknown color type is not a color", "\x1b[41m\x1b[48;4m", "\x1b[4;41;48m"},
+		// the first and the last color of each range
+		{"fg replaces fg 30", "\x1b[30;31m", "\x1b[31m"},
+		{"fg replaces fg 37", "\x1b[37;31m", "\x1b[31m"},
+		{"fg replaces bright fg 90", "\x1b[90;31m", "\x1b[31m"},
+		{"fg replaces bright fg 97", "\x1b[97;31m", "\x1b[31m"},
+		{"fg replaces 256-color fg 0", "\x1b[38;5;0;31m", "\x1b[31m"},
+		{"fg replaces 256-color fg 255", "\x1b[38;5;255;31m", "\x1b[31m"},
+		{"bg replaces bg 40", "\x1b[40;41m", "\x1b[41m"},
+		{"bg replaces bg 47", "\x1b[47;41m", "\x1b[41m"},
+		{"bg replaces bright bg 100", "\x1b[100;41m", "\x1b[41m"},
+		{"bg replaces bright bg 107", "\x1b[107;41m", "\x1b[41m"},
+		{"bg replaces 256-color bg 0", "\x1b[48;5;0;41m", "\x1b[41m"},
+		{"bg replaces 256-color bg 255", "\x1b[48;5;255;41m", "\x1b[41m"},
+		// the numbers used for 256-colors inside the parser are not codes
+		{"code 1000 is not a 256-color", "\x1b[1000m", ""},
+		{"code 2255 is not a 256-color", "\x1b[2255m", ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			es := EscSeqParser{}
@@ -488,6 +504,16 @@ func TestEscSeqParser_ConsumeMalformedSequence(t *testing.T) {
 		es.Consume(char)
 	}
 	assert.Equal(t, []int{1}, es.Codes())
+
+	// a sequence escSeqMaxLength bytes long is parsed; one a byte longer is not
+	longSeq := func(numZeroes int) string {
+		return "\x1b[" + strings.Repeat("0", numZeroes) + ";1m"
+	}
+	assert.Len(t, longSeq(escSeqMaxLength-5), escSeqMaxLength)
+	es = EscSeqParser{}
+	assert.Equal(t, "\x1b[1m", es.ParseString(longSeq(escSeqMaxLength-5)))
+	es = EscSeqParser{}
+	assert.Equal(t, "", es.ParseString(longSeq(escSeqMaxLength-4)))
 }
 
 func TestEscSeqParser_ControlSequences(t *testing.T) {
@@ -665,6 +691,12 @@ func TestEscSeqParser_ParseRune(t *testing.T) {
 		{"rune that breaks a plain sequence", "a\x1b\nb", ".s.."},
 		{"rune that breaks a CSI sequence", "a\x1b[3世b", ".sss.."},
 		{"rune that breaks a string cut short", "a\x1bXq\x1b\nb", ".ssss.."},
+		// the first and the last byte of each range
+		{"CSI sequence with a space in it", "a\x1b[2 qb", ".sssss."},
+		{"CSI sequence ending in @", "a\x1b[2@b", ".ssss."},
+		{"CSI sequence ending in ~", "a\x1b[3~b", ".ssss."},
+		{"plain sequence ending in 0", "a\x1b0b", ".ss."},
+		{"plain sequence ending in ~", "a\x1b~b", ".ss."},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			for _, es := range []EscSeqParser{{}, {skipParse: true}} {

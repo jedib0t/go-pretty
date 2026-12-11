@@ -26,6 +26,10 @@ func TestVAlign_Apply(t *testing.T) {
 	assert.Equal(t, []string(nil), VAlignDefault.Apply(nil, -1))
 	assert.Equal(t, []string{}, VAlignMiddle.Apply([]string{}, -5))
 	assert.Equal(t, []string{"Game"}, VAlignBottom.Apply([]string{"Game"}, -5))
+	// no lines, and room for one
+	assert.Equal(t, []string{""}, VAlignTop.Apply(nil, 1))
+	assert.Equal(t, []string{""}, VAlignMiddle.Apply([]string{}, 1))
+	assert.Equal(t, []string{""}, VAlignBottom.Apply(nil, 1))
 
 	assert.Equal(t, []string{"Game", "Of", "Thrones"},
 		VAlignDefault.Apply([]string{"Game", "Of", "Thrones"}, 1))

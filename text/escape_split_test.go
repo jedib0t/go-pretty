@@ -34,6 +34,9 @@ func TestEscSeqsMayHoldSpace(t *testing.T) {
 		{"\x1b[K", false},
 		{"one \x1b", false},
 		{"one \x1b[12", false},
+		{"\x1b[?25l", false}, // "?" is the last parameter byte
+		{"\x1b[1@", false},   // "@" is the first final byte
+		{"\x1b[1~", false},   // "~" is the last final byte
 		{"\x1b]0;title\a", true},
 		{"\x1bPdata\x1b\\", true},
 		{"\x1bXdata\x1b\\", true},
@@ -76,6 +79,7 @@ func TestFieldsWithEscSeqs(t *testing.T) {
 		{"one \x1b[12", []string{"one\x1b[12"}},
 		{"one \x1b", []string{"one\x1b"}},
 		{"one \x1b[31m\x1b", []string{"one\x1b[31m\x1b"}},
+		{"one \x1b[?25l two", []string{"one", "\x1b[?25ltwo"}},
 		// escape sequences that may have whitespace in them
 		{"\x1b]0;a title\aone two", []string{"\x1b]0;a title\aone", "two"}},
 		{"one \x1b]0;a title\a two", []string{"one", "\x1b]0;a title\atwo"}},
@@ -85,6 +89,8 @@ func TestFieldsWithEscSeqs(t *testing.T) {
 		{"one two \x1b]0;a title\a \x1b[0m ", []string{"one", "two\x1b]0;a title\a\x1b[0m"}},
 		{" \x1b]0;a title\a \x1b[0m ", []string{"\x1b]0;a title\a\x1b[0m"}},
 		{"\x1b]0;a title\a ", []string{"\x1b]0;a title\a"}},
+		// a link that is cut short right after the ESC of its ST
+		{"one \x1b]8;;http://a.test\x1b", []string{"one\x1b]8;;http://a.test\x1b"}},
 	} {
 		got := fieldsWithEscSeqs(test.str)
 		if len(test.want) == 0 {

@@ -291,6 +291,14 @@ func TestWrapHard(t *testing.T) {
 	// wide runes (width 2) must still wrap when wrapLen is odd, without any
 	// line exceeding wrapLen: a rune that doesn't fit moves to the next line.
 	assert.Equal(t, "世\n世\n世\n世\n世\n世", WrapHard("世世世世世世", 3))
+
+	// text that fits is returned as it is, with its line breaks and spaces
+	assert.Equal(t, "ab\ncd", WrapHard("ab\ncd", 4))
+	assert.Equal(t, "a  b", WrapHard("a  b", 4))
+	// a word that just fits in the rest of the line stays on it
+	assert.Equal(t, "ab cd\nef", WrapHard("ab cd ef", 5))
+	assert.Equal(t, "ab \x1b[31mcd\x1b[0m\nef", WrapHard("ab \x1b[31mcd\x1b[0m ef", 5))
+	assert.Equal(t, "ab\u0301c\nde", WrapHard("ab\u0301c de", 3))
 }
 
 func TestWrapHard_ColoredWords(t *testing.T) {
@@ -346,6 +354,13 @@ func TestWrapSoft(t *testing.T) {
 	assert.Equal(t, expectedUnBold, WrapSoft(textUnBold, 23))
 	assert.Equal(t, expectedWide, WrapHard(textWide, 10))
 	assert.Equal(t, expectedWideColored, WrapHard(textWideColored, 10))
+
+	// text that fits is returned as it is, with its line breaks and spaces
+	assert.Equal(t, "ab\ncd", WrapSoft("ab\ncd", 4))
+	assert.Equal(t, "a  b", WrapSoft("a  b", 4))
+	// a word as wide as a line goes on a line of its own, without a break
+	assert.Equal(t, "ab   \ncdefg", WrapSoft("ab cdefg", 5))
+	assert.Equal(t, "ab   \n\x1b[31mcdefg\x1b[0m", WrapSoft("ab \x1b[31mcdefg\x1b[0m", 5))
 }
 
 func ExampleWrapText() {
@@ -392,4 +407,7 @@ func TestWrapText(t *testing.T) {
 	assert.Equal(t, expectedUnBold, WrapText(textUnBold, 23))
 	assert.Equal(t, expectedWide, WrapHard(textWide, 10))
 	assert.Equal(t, expectedWideColored, WrapHard(textWideColored, 10))
+
+	// text that fits is returned as it is, with its spaces
+	assert.Equal(t, "a  b", WrapText("a  b", 4))
 }

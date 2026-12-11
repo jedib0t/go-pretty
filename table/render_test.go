@@ -1711,6 +1711,20 @@ func TestTable_Render_SetWidth_Title(t *testing.T) {
 
 		assert.Equal(t, strings.Join(expectedOut, "\n"), tw.Render())
 	})
+
+	t.Run("length of the table", func(t *testing.T) {
+		// a table just as wide as the limit is not clipped
+		tw := NewWriter()
+		tw.AppendHeader(testHeader)
+		tw.AppendRows(testRows)
+		tw.AppendFooter(testFooter)
+		tw.SetTitle("Game Of Thrones")
+		expectedOut := tw.Render()
+		tw.Style().Size.WidthMax = text.LongestLineLen(expectedOut)
+
+		assert.Equal(t, expectedOut, tw.Render())
+		assert.NotContains(t, tw.Render(), "~")
+	})
 }
 
 func TestTable_Render_Sorted(t *testing.T) {

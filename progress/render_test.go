@@ -284,6 +284,18 @@ func TestProgress_generateTrackerStr(t *testing.T) {
 	if t.Failed() {
 		fmt.Println(finalOutput.String())
 	}
+
+	// a quarter and three quarters of a dot, just at the marks
+	tr = Tracker{Total: 40}
+	tr.value = 1
+	assert.Equal(t, "1.........", pw.generateTrackerStr(&tr, 10, renderHint{}))
+	tr.value = 3
+	assert.Equal(t, "3.........", pw.generateTrackerStr(&tr, 10, renderHint{}))
+	// a tracker that has started and reached its total is full, and not
+	// indeterminate
+	tr.timeStart = time.Now()
+	tr.value = 40
+	assert.Equal(t, "##########", pw.generateTrackerStr(&tr, 10, renderHint{}))
 }
 
 func TestProgress_generateTrackerStr_Indeterminate(t *testing.T) {

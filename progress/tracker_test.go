@@ -307,6 +307,10 @@ func TestTracker_UpdateTotal(t *testing.T) {
 	assert.True(t, tracker.IsDone())
 	tracker.SetValue(100)
 	assert.True(t, tracker.IsDone())
+
+	// the same total again leaves it done
+	tracker.UpdateTotal(100)
+	assert.True(t, tracker.IsDone())
 }
 
 func TestTracker_Value(t *testing.T) {

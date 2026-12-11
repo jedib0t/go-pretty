@@ -35,6 +35,9 @@ func TestFormat_Apply(t *testing.T) {
 	assert.Equal(t, "a big croc0dile; died - empty_fanged ツ \u2008.", FormatLower.Apply(text))
 	assert.Equal(t, "A Big Croc0dile; Died - Empty_fanged ツ \u2008.", FormatTitle.Apply(text))
 	assert.Equal(t, "A BIG CROC0DILE; DIED - EMPTY_FANGED ツ \u2008.", FormatUpper.Apply(text))
+	// the first and last ASCII letters and digits do not start a new word, and
+	// the last ASCII rune (DEL) does
+	assert.Equal(t, "X0y X9y Xay Xzy XAy XZy X_y X\x7fY", FormatTitle.Apply("x0y x9y xay xzy xAy xZy x_y x\x7fy"))
 
 	// test with escape sequences
 	text = Colors{Bold}.Sprint(text)
