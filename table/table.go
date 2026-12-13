@@ -386,7 +386,8 @@ func (t *Table) SuppressEmptyColumns() {
 	t.suppressEmptyColumns = true
 }
 
-// SuppressTrailingSpaces removes all trailing spaces from the output.
+// SuppressTrailingSpaces removes all trailing spaces from the output. It does
+// not change CSV output, where trailing spaces are part of the fields.
 func (t *Table) SuppressTrailingSpaces() {
 	t.suppressTrailingSpaces = true
 }
@@ -824,7 +825,8 @@ func (t *Table) estimatedRenderLength() int {
 
 func (t *Table) render(out *strings.Builder) string {
 	outStr := out.String()
-	if t.suppressTrailingSpaces {
+	// CSV has no padding to trim, and its quoted fields can span lines
+	if t.suppressTrailingSpaces && t.renderMode != renderModeCSV {
 		isTrailingSpace := unicode.IsSpace
 		if t.renderMode == renderModeTSV {
 			isTrailingSpace = tsvIsTrailingSpace
