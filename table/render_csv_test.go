@@ -319,3 +319,29 @@ func TestTable_RenderCSV_Sorted(t *testing.T) {
 11,Sansa,Stark,6000,
 ,,Total,10000,`)
 }
+
+func TestTable_RenderCSV_SuppressTrailingSpaces(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(Row{"Name ", "Value "})
+	tw.AppendRows([]Row{
+		{"a \nb", "x "},
+		{"c ", "x, "},
+		{"d", " "},
+	})
+	tw.SetTitle("Title ")
+	expected := tw.RenderCSV()
+
+	// CSV has no padding, so the trailing spaces are content and are kept
+	tw.SuppressTrailingSpaces()
+	assert.Equal(t, expected, tw.RenderCSV())
+
+	t.Run("single column", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendRows([]Row{{" "}, {"value "}, {"\u2003"}, {"a \nb "}})
+		tw.SuppressTrailingSpaces()
+
+		records, err := csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
+		assert.NoError(t, err)
+		assert.Equal(t, [][]string{{" "}, {"value "}, {"\u2003"}, {"a \nb "}}, records)
+	})
+}
