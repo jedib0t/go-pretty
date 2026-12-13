@@ -718,5 +718,55 @@ func TestTable_FilterRows(t *testing.T) {
 			assert.True(t, table.separators[1])
 			assert.False(t, table.separators[2])
 		})
+
+		t.Run("WithSeparatorsRenderedAgain", func(t *testing.T) {
+			tw := NewWriter()
+			tw.AppendHeader(Row{"#", "Name"})
+			tw.AppendRow(Row{1, "Arya"})
+			tw.AppendRow(Row{2, "Jon"})
+			tw.AppendSeparator()
+			tw.AppendRow(Row{3, "Tyrion"})
+			tw.SetStyle(StyleDefault)
+
+			tw.FilterBy([]FilterBy{{Number: 1, Operator: GreaterThan, Value: 1}})
+			expectedFiltered := `+---+--------+
+| # | NAME   |
++---+--------+
+| 2 | Jon    |
++---+--------+
+| 3 | Tyrion |
++---+--------+`
+			assert.Equal(t, expectedFiltered, tw.Render())
+			assert.Equal(t, expectedFiltered, tw.Render())
+
+			tw.FilterBy(nil)
+			assert.Equal(t, `+---+--------+
+| # | NAME   |
++---+--------+
+| 1 | Arya   |
+| 2 | Jon    |
++---+--------+
+| 3 | Tyrion |
++---+--------+`, tw.Render())
+
+			// a separator appended after a filtered render follows the last row
+			tw.FilterBy([]FilterBy{{Number: 1, Operator: GreaterThan, Value: 1}})
+			_ = tw.Render()
+			tw.AppendRow(Row{4, "Sansa"})
+			tw.AppendSeparator()
+			tw.AppendRow(Row{5, "Bran"})
+			tw.FilterBy(nil)
+			assert.Equal(t, `+---+--------+
+| # | NAME   |
++---+--------+
+| 1 | Arya   |
+| 2 | Jon    |
++---+--------+
+| 3 | Tyrion |
+| 4 | Sansa  |
++---+--------+
+| 5 | Bran   |
++---+--------+`, tw.Render())
+		})
 	})
 }
