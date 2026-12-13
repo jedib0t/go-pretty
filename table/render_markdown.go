@@ -70,7 +70,29 @@ func (t *Table) markdownRenderRow(out *strings.Builder, row rowStr, hint renderH
 // markdownEscape escapes the content of a cell so that it does not break the
 // table: "|" is escaped and new-lines are replaced with "<br/>".
 func markdownEscape(str string) string {
-	str = strings.ReplaceAll(str, "|", "\\|")
+	// A backslash immediately before a pipe would escape the backslash we
+	// add. Double just those runs so the pipe stays inside the cell and
+	// the original backslashes survive Markdown parsing.
+	if strings.Contains(str, `\|`) {
+		var out strings.Builder
+		start := 0
+		for i := 0; i < len(str); i++ {
+			if str[i] == '|' {
+				j := i
+				for j > 0 && str[j-1] == '\\' {
+					j--
+				}
+				out.WriteString(str[start:i])
+				out.WriteString(str[j:i])
+				out.WriteString(`\|`)
+				start = i + 1
+			}
+		}
+		out.WriteString(str[start:])
+		str = out.String()
+	} else {
+		str = strings.ReplaceAll(str, "|", "\\|")
+	}
 	return strings.ReplaceAll(str, "\n", "<br/>")
 }
 
