@@ -41,12 +41,11 @@ func (t *Table) csvEscapeDoubleQuotes(str string) string {
 	return strings.ReplaceAll(str, "\"", "\"\"")
 }
 
-// csvNeedsQuotes returns true if the field has to be enclosed in double-quotes
-// to be read back as-is. A lone empty field is quoted as CSV readers would
-// otherwise skip its record as a blank line.
-func (t *Table) csvNeedsQuotes(str string) bool {
-	return strings.ContainsAny(str, "\",\n") ||
-		(str == "" && t.numColumns == 1 && !t.autoIndex)
+// csvIsEmptyRecord reports whether an unquoted field would render as a
+// blank line, which CSV readers skip. Account for the final trimming in render.
+func (t *Table) csvIsEmptyRecord(str string) bool {
+	return t.numColumns == 1 && !t.autoIndex &&
+		(str == "" || (t.suppressTrailingSpaces && strings.TrimSpace(str) == ""))
 }
 
 // csvProtectField neutralizes fields that spreadsheet applications would
@@ -87,10 +86,12 @@ func (t *Table) csvRenderRow(out *strings.Builder, row rowStr, hint renderHint) 
 		if t.style.CSV.FieldProtection && colStr != "" {
 			colStr = t.csvProtectField(colStr)
 		}
-		if t.csvNeedsQuotes(colStr) {
+		if strings.ContainsAny(colStr, "\",\n") {
 			out.WriteRune('"')
 			out.WriteString(t.csvEscapeDoubleQuotes(colStr))
 			out.WriteRune('"')
+		} else if t.csvIsEmptyRecord(colStr) {
+			out.WriteString(`""`)
 		} else {
 			out.WriteString(colStr)
 		}

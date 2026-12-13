@@ -319,3 +319,17 @@ func TestTable_RenderCSV_Sorted(t *testing.T) {
 11,Sansa,Stark,6000,
 ,,Total,10000,`)
 }
+
+func TestTable_RenderCSV_SuppressTrailingSpaces(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendRows([]Row{{"   "}, {"value "}, {"\u2003"}, {"\n"}, {" "}})
+	assert.Equal(t, "   \nvalue \n\u2003\n\"\n\"\n ", tw.RenderCSV())
+
+	tw.SuppressTrailingSpaces()
+	records, err := csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
+	assert.NoError(t, err)
+	assert.Equal(t, [][]string{{""}, {"value"}, {""}, {"\n"}, {""}}, records)
+
+	tw.SetAutoIndex(true)
+	assert.Equal(t, ",A\n1,\n2,value\n3,\n4,\"\n\"\n5,", tw.RenderCSV())
+}
