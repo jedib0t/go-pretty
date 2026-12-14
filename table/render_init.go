@@ -347,16 +347,15 @@ func (t *Table) initForRenderFilterRows() {
 			t.rowsRawFiltered[i] = rowCopy
 		}
 	}
+	// Likewise, start from the separators as appended to the original rows
+	t.separators = make(map[int]bool, len(t.separatorsRaw))
+	for k, v := range t.separatorsRaw {
+		t.separators[k] = v
+	}
 
 	if len(t.filterBy) == 0 {
 		// No filters, nothing to do
 		return
-	}
-
-	// Store original separators and track which rows are kept
-	originalSeparators := make(map[int]bool)
-	for k, v := range t.separators {
-		originalSeparators[k] = v
 	}
 
 	// Calculate numColumns from raw rows/headers for filter parsing
@@ -379,10 +378,10 @@ func (t *Table) initForRenderFilterRows() {
 	t.rowsRawFiltered = filteredRows
 
 	// Update separators map to reflect filtered rows
-	if len(originalSeparators) > 0 {
+	if len(t.separatorsRaw) > 0 {
 		newSeparators := make(map[int]bool)
 		for newIdx, origIdx := range keptIndices {
-			if originalSeparators[origIdx] {
+			if t.separatorsRaw[origIdx] {
 				newSeparators[newIdx] = true
 			}
 		}
