@@ -227,6 +227,46 @@ func TestTable_sortRows_NumericPrecision(t *testing.T) {
 	}
 }
 
+func TestTable_sortRows_NumericOverflow(t *testing.T) {
+	table := Table{}
+	table.AppendRows([]Row{
+		/* 0 */ {"1e999"}, // finite, but overflows float64
+		/* 1 */ {"2"},
+		/* 2 */ {"-1e999"}, // finite, but overflows float64
+		/* 3 */ {"Inf"},
+		/* 4 */ {"-Inf"},
+		/* 5 */ {"abc"},
+		/* 6 */ {"1e308"},
+		/* 7 */ {"2e999"},
+		/* 8 */ {"-2e999"},
+		/* 9 */ {"Infinity"},
+	})
+	table.initForRenderRows()
+
+	// numbers beyond the float64 range keep their numeric place: below
+	// +Inf, above -Inf, and ordered against each other by exact value;
+	// non-numeric cells still come last in the numeric modes
+	expectedAsc := []int{4, 8, 2, 1, 6, 0, 7, 3, 9, 5}
+	expectedDsc := []int{3, 9, 7, 0, 6, 1, 2, 8, 4, 5}
+	for _, mode := range []SortMode{AscNumeric, AscAlphaNumeric, AscNumericAlpha} {
+		table.SortBy([]SortBy{{Number: 1, Mode: mode}})
+		if mode == AscAlphaNumeric {
+			// alphanumeric cells come before numeric ones in this mode
+			assert.Equal(t, []int{5, 4, 8, 2, 1, 6, 0, 7, 3, 9}, table.getSortedRowIndices(), "mode %v", mode)
+		} else {
+			assert.Equal(t, expectedAsc, table.getSortedRowIndices(), "mode %v", mode)
+		}
+	}
+	for _, mode := range []SortMode{DscNumeric, DscAlphaNumeric, DscNumericAlpha} {
+		table.SortBy([]SortBy{{Number: 1, Mode: mode}})
+		if mode == DscAlphaNumeric {
+			assert.Equal(t, []int{5, 3, 9, 7, 0, 6, 1, 2, 8, 4}, table.getSortedRowIndices(), "mode %v", mode)
+		} else {
+			assert.Equal(t, expectedDsc, table.getSortedRowIndices(), "mode %v", mode)
+		}
+	}
+}
+
 func TestTable_sortRows_NumericWithNonNumericCells(t *testing.T) {
 	table := Table{}
 	table.AppendRows([]Row{

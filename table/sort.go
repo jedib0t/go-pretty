@@ -1,6 +1,7 @@
 package table
 
 import (
+	"errors"
 	"math"
 	"math/big"
 	"sort"
@@ -221,10 +222,13 @@ func lessNumeric(iVal string, jVal string, sb SortBy) (bool, bool) {
 }
 
 // parseNumber parses a cell value for numeric sorting; NaN is not treated as
-// a number as it cannot be ordered against other numbers.
+// a number as it cannot be ordered against other numbers. A finite value
+// beyond the float64 range (like 1e999) is still a number: ParseFloat
+// reports it as an infinity with ErrRange, and compareNumbers orders it by
+// its exact value against other infinities.
 func parseNumber(val string) (float64, bool) {
 	num, err := strconv.ParseFloat(val, 64)
-	return num, err == nil && !math.IsNaN(num)
+	return num, (err == nil || errors.Is(err, strconv.ErrRange)) && !math.IsNaN(num)
 }
 
 func lessNumericVal(iNum float64, jNum float64, iVal string, jVal string, sb SortBy) (bool, bool) {
@@ -251,10 +255,30 @@ func compareNumbers(iNum float64, jNum float64, iVal string, jVal string) int {
 		return -1
 	case iNum > jNum:
 		return 1
-	case math.IsInf(iNum, 0): // both are the same infinity
-		return 0
+	case math.IsInf(iNum, 0):
+		// Both parse to the same infinity, but a finite value beyond the
+		// float64 range (like 1e999) is not an infinity: it orders below
+		// +Inf (above -Inf) and against other such values by exact value.
+		// big.Float keeps the exponent without materialising it the way
+		// big.Rat would for 1e100000000; the precision scales with the
+		// input length so distinct values stay distinct.
+		prec := uint(64 + 4*len(iVal))
+		if len(jVal) > len(iVal) {
+			prec = uint(64 + 4*len(jVal))
+		}
+		return overflowNumber(iVal, iNum, prec).Cmp(overflowNumber(jVal, jNum, prec))
 	}
 	return exactNumber(iVal, iNum).Cmp(exactNumber(jVal, jNum))
+}
+
+// overflowNumber returns the value of a cell that parsed to an infinity,
+// keeping finite overflow values finite. Text big.Float cannot parse (like
+// "Infinity", which strconv.ParseFloat accepts) is the infinity itself.
+func overflowNumber(val string, num float64, prec uint) *big.Float {
+	if exact, ok := new(big.Float).SetPrec(prec).SetString(val); ok {
+		return exact
+	}
+	return new(big.Float).SetInf(math.Signbit(num))
 }
 
 // exactNumber returns the exact value of a numeric cell. big.Rat parses every
