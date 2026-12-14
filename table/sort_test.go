@@ -1,6 +1,7 @@
 package table
 
 import (
+	"fmt"
 	"math"
 	"math/big"
 	"testing"
@@ -319,6 +320,33 @@ func TestTable_sortRows_WithName(t *testing.T) {
 
 	table.SortBy(nil)
 	assert.Equal(t, []int{0, 1, 2, 3}, table.getSortedRowIndices())
+}
+
+func TestTable_sortRows_WithNameAndHeaderTransformer(t *testing.T) {
+	table := Table{}
+	table.AppendHeader(Row{"First Name", "Salary"})
+	table.AppendRows([]Row{
+		{"Arya", 3000},
+		{"Jon", 2000},
+		{"Tyrion", 5000},
+	})
+	table.SetColumnConfigs([]ColumnConfig{{
+		Name: "Salary",
+		TransformerHeader: func(val interface{}) string {
+			return fmt.Sprintf("%v ($)", val)
+		},
+	}})
+	table.SetStyle(StyleDefault)
+	table.initForRenderColumnConfigs()
+	table.initForRenderRows()
+
+	// the name of the column as appended, as used by ColumnConfig
+	table.SortBy([]SortBy{{Name: "Salary", Mode: AscNumeric}})
+	assert.Equal(t, []int{1, 0, 2}, table.getSortedRowIndices())
+
+	// the name of the column as rendered keeps working
+	table.SortBy([]SortBy{{Name: "Salary ($)", Mode: DscNumeric}})
+	assert.Equal(t, []int{2, 0, 1}, table.getSortedRowIndices())
 }
 
 func TestTable_sortRows_WithoutName(t *testing.T) {

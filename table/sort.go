@@ -111,10 +111,15 @@ func (t *Table) parseSortBy(sortBy []SortBy) []SortBy {
 		if col.Number > 0 && col.Number <= t.numColumns {
 			colNum = col.Number
 		} else if col.Name != "" && len(t.rowsHeader) > 0 {
-			for idx, colName := range t.rowsHeader[0] {
-				if col.Name == colName {
-					colNum = idx + 1
-					break
+			// match the name as appended in the header, like ColumnConfig and
+			// FilterBy do, and then as rendered (after TransformerHeader)
+			colNum = t.rowsHeaderRaw[0].findColumnNumber(col.Name)
+			if colNum == 0 {
+				for idx, colName := range t.rowsHeader[0] {
+					if col.Name == colName {
+						colNum = idx + 1
+						break
+					}
 				}
 			}
 		}
