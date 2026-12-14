@@ -357,6 +357,27 @@ func TestRuneWidth(t *testing.T) {
 	assert.Equal(t, 0, RuneWidth(rune(27))) // ANSI escape sequence
 }
 
+// TestRuneWidth_NonSpacingMarks checks words whose marks are drawn on the letter
+// before them: the harakat of a vocalised Arabic name, a Devanagari nukta, the
+// Thai vowel sign and tone mark, and an Arabic letter mark. Each letter takes a
+// cell and the marks take none.
+func TestRuneWidth_NonSpacingMarks(t *testing.T) {
+	for _, tc := range []struct {
+		word  string
+		width int
+	}{
+		{"\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f", 4}, // مُحَمَّد
+		{"\u0627\u0644\u0642\u0631\u0622\u0646\u064f", 6},       // القرآنُ
+		{"\u0915\u093c\u0915\u093c", 2},                         // क़क़: ka, nukta, ka, nukta
+		{"\u0e17\u0e35\u0e48", 1},                               // ที่: tho, vowel sign, tone mark
+		{"\u0627\u061c\u0628", 2},                               // alif, Arabic letter mark, ba
+	} {
+		assert.Equal(t, tc.width, StringWidthWithoutEscSequences(tc.word), "word=%q", tc.word)
+		assert.Equal(t, tc.width, StringWidth(tc.word), "word=%q", tc.word)
+		assert.Equal(t, tc.word, Trim(tc.word, tc.width), "word=%q", tc.word)
+	}
+}
+
 func TestRuneWidth_ASCII(t *testing.T) {
 	originalValue := rwCondition.EastAsianWidth
 	defer func() {

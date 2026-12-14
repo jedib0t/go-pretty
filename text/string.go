@@ -2,6 +2,7 @@ package text
 
 import (
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/mattn/go-runewidth"
@@ -280,7 +281,20 @@ func RuneWidth(r rune) int {
 	if isSingleCellRune(r) {
 		return 1
 	}
+	if isZeroWidthMark(r) {
+		return 0
+	}
 	return rwCondition.RuneWidth(r)
+}
+
+// isZeroWidthMark returns true for the non-spacing and enclosing marks (the
+// harakat of Arabic, the vowel signs and nuktas of Devanagari, the tone marks
+// of Thai) and the Arabic letter mark. They are drawn on the letter before
+// them, but the go-runewidth release this module is built against measures
+// most of them outside Latin, Greek and Cyrillic as one cell wide, which makes
+// every Arabic, Hindi or Thai cell with such a mark look wider than it is.
+func isZeroWidthMark(r rune) bool {
+	return r == 0x061C || unicode.In(r, unicode.Mn, unicode.Me)
 }
 
 // isSingleCellRune returns true for box drawing (U+2500-U+257F) and block

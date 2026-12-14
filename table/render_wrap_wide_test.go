@@ -176,3 +176,19 @@ func TestTable_Render_WidthMax_WideRunes_Hyperlink(t *testing.T) {
 		})
 	}
 }
+
+// TestTable_Render_NonSpacingMarks ensures that the marks drawn on the letters
+// of a vocalised Arabic name do not widen its column: every line of the table
+// is as wide as the unmarked name needs.
+func TestTable_Render_NonSpacingMarks(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendRow(Row{"\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f", 1}) // مُحَمَّد
+	tw.AppendRow(Row{"\u0645\u062d\u0645\u062f", 2})                         // محمد
+
+	out := tw.Render()
+	compareOutput(t, out, `
++------+---+
+| `+"\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f"+` | 1 |
+| محمد | 2 |
++------+---+`)
+}
