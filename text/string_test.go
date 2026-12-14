@@ -373,6 +373,24 @@ func TestRuneWidth_ASCII(t *testing.T) {
 	}
 }
 
+func TestRuneWidth_NonSpacingMarks(t *testing.T) {
+	// marks drawn on the letter before them take no cell of their own
+	for _, tc := range []struct {
+		word  string
+		width int
+	}{
+		{"\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f", 4}, // Arabic: 4 letters, 4 harakat
+		{"\u0627\u0644\u0642\u0631\u0622\u0646\u064f", 6},       // Arabic: 6 letters, 1 haraka
+		{"\u05e9\u05b8\u05c1\u05dc\u05d5\u05b9\u05dd", 4},       // Hebrew: 4 letters, 3 points
+		{"\u0915\u093c\u0915\u093c", 2},                         // Devanagari: ka+nukta, twice
+		{"\u0e17\u0e35\u0e48", 1},                               // Thai: letter, vowel sign, tone mark
+	} {
+		assert.Equal(t, tc.width, StringWidthWithoutEscSequences(tc.word), "word=%q", tc.word)
+		assert.Equal(t, tc.width, StringWidth(tc.word), "word=%q", tc.word)
+		assert.Equal(t, tc.word, Trim(tc.word, tc.width), "word=%q", tc.word)
+	}
+}
+
 func ExampleRuneWidthWithoutEscSequences() {
 	fmt.Printf("RuneWidthWithoutEscSequences(\"\"): %d\n", RuneWidthWithoutEscSequences(""))
 	fmt.Printf("RuneWidthWithoutEscSequences(\"Ghost\"): %d\n", RuneWidthWithoutEscSequences("Ghost"))

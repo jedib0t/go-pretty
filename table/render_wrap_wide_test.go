@@ -10,6 +10,22 @@ import (
 
 // TestTable_Render_WidthMax_ControlSequences ensures that content with
 // sequences that move the cursor or erase text is wrapped to WidthMax too.
+func TestTable_Render_NonSpacingMarks(t *testing.T) {
+	// the marks on a vocalised Arabic name must not widen its column
+	marked := "\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f"
+	plain := "\u0645\u062d\u0645\u062f"
+
+	tw := NewWriter()
+	tw.AppendRow(Row{marked, 1})
+	tw.AppendRow(Row{plain, 2})
+
+	compareOutput(t, tw.Render(), `
++------+---+
+| `+marked+` | 1 |
+| `+plain+` | 2 |
++------+---+`)
+}
+
 func TestTable_Render_WidthMax_ControlSequences(t *testing.T) {
 	for _, enforcer := range []struct {
 		name string
