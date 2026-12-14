@@ -89,9 +89,12 @@ type Table struct {
 	rowSeparators map[string]rowStr
 	// rowSeparatorStrings contains the separator strings for each separator type
 	rowSeparatorStrings map[separatorType]string
-	// separators is used to keep track of all rowIndices after which a
-	// separator has to be rendered
+	// separators is used to keep track of all rowIndices (in the filtered
+	// rows) after which a separator has to be rendered
 	separators map[int]bool
+	// separatorsRaw is used to keep track of all rowIndices (in rowsRaw) after
+	// which a separator was appended
+	separatorsRaw map[int]bool
 	// sortBy stores a map of Column
 	sortBy []SortBy
 	// sortedRowIndices is the output of sorting
@@ -177,11 +180,11 @@ func (t *Table) AppendRows(rows []Row, config ...RowConfig) {
 //
 // ******************************************************************************
 func (t *Table) AppendSeparator() {
-	if t.separators == nil {
-		t.separators = make(map[int]bool)
+	if t.separatorsRaw == nil {
+		t.separatorsRaw = make(map[int]bool)
 	}
-	if len(t.rowsRawFiltered) > 0 {
-		t.separators[len(t.rowsRawFiltered)-1] = true
+	if len(t.rowsRaw) > 0 {
+		t.separatorsRaw[len(t.rowsRaw)-1] = true
 	}
 }
 
@@ -257,6 +260,7 @@ func (t *Table) ResetRows() {
 	t.rowsRawFiltered = nil
 	t.rowsRaw = nil
 	t.separators = nil
+	t.separatorsRaw = nil
 }
 
 // SetAllowedRowLength sets the maximum allowed length or a row (or line of
