@@ -39,6 +39,19 @@ func TestTable_calculateNumColumnsFromRaw(t *testing.T) {
 	})
 }
 
+func TestTable_FilterFloat32(t *testing.T) {
+	table := Table{}
+	for _, value := range []float32{0.1, 0.7} {
+		matches := func(op FilterOperator) bool {
+			return table.matchesFilterRaw(Row{value}, FilterBy{Number: 1, Operator: op, Value: value})
+		}
+		assert.False(t, matches(LessThan), "%v < itself", value)
+		assert.False(t, matches(GreaterThan), "%v > itself", value)
+		assert.True(t, matches(LessThanOrEqual), "%v <= itself", value)
+		assert.True(t, matches(GreaterThanOrEqual), "%v >= itself", value)
+	}
+}
+
 func TestTable_FilterLargeIntegers(t *testing.T) {
 	for _, values := range []struct {
 		name      string
