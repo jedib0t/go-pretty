@@ -131,7 +131,7 @@ func (l *List) initForRender() {
 
 	// pre-compute the whitespace stand-in for the vertical connector used
 	// in every line rendered for nested or multi-line items
-	l.charVerticalSpaces = strings.Repeat(" ", utf8.RuneCountInString(l.style.CharItemVertical))
+	l.charVerticalSpaces = strings.Repeat(" ", text.StringWidthWithoutEscSequences(l.style.CharItemVertical))
 
 	// calculate the approximate size needed by looking at all entries
 	l.approxSize = 0
