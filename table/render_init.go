@@ -338,28 +338,7 @@ func (t *Table) initForRenderRows() {
 
 // initForRenderFilterRows filters the raw rows by removing non-matching rows from t.rowsRawFiltered.
 func (t *Table) initForRenderFilterRows() {
-	// Restore original rows before filtering (in case of multiple renders with different filters)
-	if len(t.rowsRaw) > 0 {
-		t.rowsRawFiltered = make([]Row, len(t.rowsRaw))
-		for i, row := range t.rowsRaw {
-			rowCopy := make(Row, len(row))
-			copy(rowCopy, row)
-			t.rowsRawFiltered[i] = rowCopy
-		}
-	}
-	// Likewise, start from the separators and row configs as appended to the original rows
-	t.separators = make(map[int]bool, len(t.separatorsRaw))
-	for k, v := range t.separatorsRaw {
-		t.separators[k] = v
-	}
-	if len(t.rowsConfigMapRaw) > 0 {
-		t.rowsConfigMap = make(map[int]RowConfig, len(t.rowsConfigMapRaw))
-		for k, v := range t.rowsConfigMapRaw {
-			t.rowsConfigMap[k] = v
-		}
-	} else {
-		t.rowsConfigMap = nil
-	}
+	t.initForRenderResetFilteredState()
 
 	if len(t.filterBy) == 0 {
 		// No filters, nothing to do
@@ -385,6 +364,35 @@ func (t *Table) initForRenderFilterRows() {
 	}
 	t.rowsRawFiltered = filteredRows
 
+	t.initForRenderRemapFilteredMetadata(keptIndices)
+}
+
+func (t *Table) initForRenderResetFilteredState() {
+	// Restore original rows before filtering (in case of multiple renders with different filters)
+	if len(t.rowsRaw) > 0 {
+		t.rowsRawFiltered = make([]Row, len(t.rowsRaw))
+		for i, row := range t.rowsRaw {
+			rowCopy := make(Row, len(row))
+			copy(rowCopy, row)
+			t.rowsRawFiltered[i] = rowCopy
+		}
+	}
+	// Likewise, start from the separators and row configs as appended to the original rows
+	t.separators = make(map[int]bool, len(t.separatorsRaw))
+	for k, v := range t.separatorsRaw {
+		t.separators[k] = v
+	}
+	if len(t.rowsConfigMapRaw) > 0 {
+		t.rowsConfigMap = make(map[int]RowConfig, len(t.rowsConfigMapRaw))
+		for k, v := range t.rowsConfigMapRaw {
+			t.rowsConfigMap[k] = v
+		}
+	} else {
+		t.rowsConfigMap = nil
+	}
+}
+
+func (t *Table) initForRenderRemapFilteredMetadata(keptIndices []int) {
 	// Update separators map to reflect filtered rows
 	if len(t.separatorsRaw) > 0 {
 		newSeparators := make(map[int]bool)
