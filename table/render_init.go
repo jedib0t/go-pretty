@@ -347,10 +347,18 @@ func (t *Table) initForRenderFilterRows() {
 			t.rowsRawFiltered[i] = rowCopy
 		}
 	}
-	// Likewise, start from the separators as appended to the original rows
+	// Likewise, start from the separators and row configs as appended to the original rows
 	t.separators = make(map[int]bool, len(t.separatorsRaw))
 	for k, v := range t.separatorsRaw {
 		t.separators[k] = v
+	}
+	if len(t.rowsConfigMapRaw) > 0 {
+		t.rowsConfigMap = make(map[int]RowConfig, len(t.rowsConfigMapRaw))
+		for k, v := range t.rowsConfigMapRaw {
+			t.rowsConfigMap[k] = v
+		}
+	} else {
+		t.rowsConfigMap = nil
 	}
 
 	if len(t.filterBy) == 0 {
@@ -386,6 +394,17 @@ func (t *Table) initForRenderFilterRows() {
 			}
 		}
 		t.separators = newSeparators
+	}
+
+	// Update row configs map to reflect filtered rows
+	if len(t.rowsConfigMapRaw) > 0 {
+		newRowsConfigMap := make(map[int]RowConfig)
+		for newIdx, origIdx := range keptIndices {
+			if cfg, ok := t.rowsConfigMapRaw[origIdx]; ok {
+				newRowsConfigMap[newIdx] = cfg
+			}
+		}
+		t.rowsConfigMap = newRowsConfigMap
 	}
 }
 
@@ -527,6 +546,17 @@ func (t *Table) initForRenderSortRows() {
 		sortedRows[idx] = t.rows[t.sortedRowIndices[idx]]
 	}
 	t.rows = sortedRows
+
+	// re-index row configs to follow the sorted rows
+	if len(t.rowsConfigMap) > 0 {
+		sortedRowsConfigMap := make(map[int]RowConfig, len(t.rowsConfigMap))
+		for newIdx, oldIdx := range t.sortedRowIndices {
+			if cfg, ok := t.rowsConfigMap[oldIdx]; ok {
+				sortedRowsConfigMap[newIdx] = cfg
+			}
+		}
+		t.rowsConfigMap = sortedRowsConfigMap
+	}
 }
 
 func (t *Table) initForRenderSuppressColumns() {
@@ -573,6 +603,7 @@ func (t *Table) reset() {
 	t.rowSeparators = nil
 	t.rows = nil
 	t.rowsColors = nil
+	t.rowsConfigMap = nil
 	t.rowsFooter = nil
 	t.rowsHeader = nil
 	t.sortedRowIndices = nil
