@@ -199,8 +199,8 @@ func (t *Table) compareNumeric(cellValue string, filterValue interface{}, compar
 			return false
 		}
 	default:
-		// Parse float32 thresholds from the same text as the cell. Widening
-		// them directly to float64 can make a value compare less than itself.
+		// Parse other types from their printed form, like the cell. Widening a
+		// float32 directly to float64 can make a value compare less than itself.
 		filterStr := fmt.Sprint(filterValue)
 		var err error
 		filterNum, err = strconv.ParseFloat(filterStr, 64)

@@ -50,6 +50,13 @@ func TestTable_FilterFloat32(t *testing.T) {
 		assert.True(t, matches(LessThanOrEqual), "%v <= itself", value)
 		assert.True(t, matches(GreaterThanOrEqual), "%v >= itself", value)
 	}
+
+	for _, cell := range []interface{}{"0.1", float64(0.1)} {
+		filter := FilterBy{Number: 1, Operator: LessThan, Value: float32(0.1)}
+		assert.False(t, table.matchesFilterRaw(Row{cell}, filter), "%T(0.1) < float32(0.1)", cell)
+		filter.Operator = LessThanOrEqual
+		assert.True(t, table.matchesFilterRaw(Row{cell}, filter), "%T(0.1) <= float32(0.1)", cell)
+	}
 }
 
 func TestTable_FilterLargeIntegers(t *testing.T) {
