@@ -303,6 +303,21 @@ func TestTable_RenderCSV_RoundTrip(t *testing.T) {
 	}
 }
 
+func TestTable_RenderCSV_CarriageReturns(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendRow(Row{"one\rtwo", "end\r"})
+	tw.AppendRow(Row{"\rstart", "a\r\nb"})
+
+	records, err := csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
+	assert.NoError(t, err)
+	assert.Equal(t, [][]string{{"one\rtwo", "end\r"}, {"\rstart", "a\nb"}}, records)
+
+	tw.Style().CSV.FieldProtection = true
+	records, err = csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
+	assert.NoError(t, err)
+	assert.Equal(t, [][]string{{"one\rtwo", "end\r"}, {"'\rstart", "a\nb"}}, records)
+}
+
 func TestTable_RenderCSV_Sorted(t *testing.T) {
 	tw := NewWriter()
 	tw.AppendHeader(testHeader)

@@ -63,6 +63,8 @@ type Table struct {
 	rowsColors []text.Colors
 	// rowsConfigs stores RowConfig for each row
 	rowsConfigMap map[int]RowConfig
+	// rowsConfigMapRaw stores the custom-configuration by rowsRaw index
+	rowsConfigMapRaw map[int]RowConfig
 	// rowsRaw stores the rows that make up the body
 	rowsRaw []Row
 	// rowsRawFiltered is the filtered version of rowsRaw
@@ -148,10 +150,10 @@ func (t *Table) AppendRow(row Row, config ...RowConfig) {
 	copy(rowCopy, row)
 	t.rowsRaw = append(t.rowsRaw, rowCopy)
 	if len(config) > 0 {
-		if t.rowsConfigMap == nil {
-			t.rowsConfigMap = make(map[int]RowConfig)
+		if t.rowsConfigMapRaw == nil {
+			t.rowsConfigMapRaw = make(map[int]RowConfig)
 		}
-		t.rowsConfigMap[len(t.rowsRawFiltered)-1] = config[0]
+		t.rowsConfigMapRaw[len(t.rowsRaw)-1] = config[0]
 	}
 }
 
@@ -248,17 +250,21 @@ func (t *Table) Pager(opts ...PagerOption) Pager {
 // ResetFooters resets and clears all the Footer rows appended earlier.
 func (t *Table) ResetFooters() {
 	t.rowsFooterRaw = nil
+	t.rowsFooterConfigMap = nil
 }
 
 // ResetHeaders resets and clears all the Header rows appended earlier.
 func (t *Table) ResetHeaders() {
 	t.rowsHeaderRaw = nil
+	t.rowsHeaderConfigMap = nil
 }
 
 // ResetRows resets and clears all the rows appended earlier.
 func (t *Table) ResetRows() {
 	t.rowsRawFiltered = nil
 	t.rowsRaw = nil
+	t.rowsConfigMap = nil
+	t.rowsConfigMapRaw = nil
 	t.separators = nil
 	t.separatorsRaw = nil
 }

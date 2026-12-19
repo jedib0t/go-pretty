@@ -400,3 +400,61 @@ func TestIndeterminateIndicatorPacManChomp_TinyMaxLen(t *testing.T) {
 		assert.NotEmpty(t, generator(1).Text)
 	}
 }
+
+func TestIndeterminateIndicators_TinyAndShrinkingMaxLen(t *testing.T) {
+	generators := []struct {
+		name string
+		make func() IndeterminateIndicatorGenerator
+	}{
+		{"Dominoes", func() IndeterminateIndicatorGenerator { return IndeterminateIndicatorDominoes(0) }},
+		{"ColoredDominoes", func() IndeterminateIndicatorGenerator {
+			return IndeterminateIndicatorColoredDominoes(0, text.FgHiGreen, text.FgHiBlack)
+		}},
+		{"PacMan", func() IndeterminateIndicatorGenerator { return IndeterminateIndicatorPacMan(0) }},
+		{"MovingBackAndForth", func() IndeterminateIndicatorGenerator {
+			return IndeterminateIndicatorMovingBackAndForth("<=>", 0)
+		}},
+		{"MovingLeftToRight", func() IndeterminateIndicatorGenerator {
+			return IndeterminateIndicatorMovingLeftToRight("<=>", 0)
+		}},
+		{"MovingRightToLeft", func() IndeterminateIndicatorGenerator {
+			return IndeterminateIndicatorMovingRightToLeft("<=>", 0)
+		}},
+	}
+
+	for _, tc := range generators {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, maxLen := range []int{-1, 0, 1, 2, 3} {
+				gen := tc.make()
+				for i := 0; i < 6; i++ {
+					var ind IndeterminateIndicator
+					assert.NotPanics(t, func() {
+						ind = gen(maxLen)
+					}, "maxLen=%d iter=%d", maxLen, i)
+					assert.GreaterOrEqual(t, ind.Position, 0, "maxLen=%d iter=%d", maxLen, i)
+					if maxLen <= 0 {
+						assert.Equal(t, 0, ind.Position, "maxLen=%d iter=%d", maxLen, i)
+						assert.Empty(t, ind.Text, "maxLen=%d iter=%d", maxLen, i)
+					} else {
+						assert.LessOrEqual(t, ind.Position+text.StringWidthWithoutEscSequences(ind.Text), maxLen,
+							"maxLen=%d iter=%d", maxLen, i)
+					}
+				}
+			}
+
+			// Shrinking maxLen mid-animation must also stay in bounds without panicking.
+			gen := tc.make()
+			for i := 0; i < 5; i++ {
+				gen(10)
+			}
+			for i := 0; i < 4; i++ {
+				var ind IndeterminateIndicator
+				assert.NotPanics(t, func() {
+					ind = gen(3)
+				}, "shrunk iter=%d", i)
+				assert.GreaterOrEqual(t, ind.Position, 0)
+				assert.LessOrEqual(t, ind.Position+text.StringWidthWithoutEscSequences(ind.Text), 3)
+			}
+		})
+	}
+}

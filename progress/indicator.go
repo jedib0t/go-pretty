@@ -168,7 +168,15 @@ func indeterminateIndicatorDominoes() IndeterminateIndicatorGenerator {
 	}
 
 	return func(maxLen int) IndeterminateIndicator {
+		if maxLen < 1 {
+			return IndeterminateIndicator{}
+		}
 		currentPosition := nextPosition
+		if currentPosition < 0 {
+			currentPosition = 0
+		} else if currentPosition > maxLen {
+			currentPosition = maxLen
+		}
 
 		switch currentPosition {
 		case 0:
@@ -176,7 +184,7 @@ func indeterminateIndicatorDominoes() IndeterminateIndicatorGenerator {
 		case maxLen:
 			direction = -1
 		}
-		nextPosition += direction
+		nextPosition = currentPosition + direction
 
 		return IndeterminateIndicator{
 			Position: 0,
@@ -188,16 +196,29 @@ func indeterminateIndicatorDominoes() IndeterminateIndicatorGenerator {
 func indeterminateIndicatorMovingBackAndForth(indicator string) IndeterminateIndicatorGenerator {
 	direction := 1 // positive == left to right; negative == right to left
 	nextPosition := 0
+	indicatorLen := text.StringWidthWithoutEscSequences(indicator)
 
 	return func(maxLen int) IndeterminateIndicator {
-		currentPosition := nextPosition
+		if maxLen < 1 {
+			return IndeterminateIndicator{}
+		}
+		maxPos := maxLen - indicatorLen
+		if maxPos <= 0 {
+			return IndeterminateIndicator{
+				Position: 0,
+				Text:     text.Trim(indicator, maxLen),
+			}
+		}
 
-		if currentPosition == 0 {
+		currentPosition := nextPosition
+		if currentPosition <= 0 {
+			currentPosition = 0
 			direction = 1
-		} else if currentPosition+text.StringWidthWithoutEscSequences(indicator) == maxLen {
+		} else if currentPosition >= maxPos {
+			currentPosition = maxPos
 			direction = -1
 		}
-		nextPosition += direction
+		nextPosition = currentPosition + direction
 
 		return IndeterminateIndicator{
 			Position: currentPosition,
@@ -208,12 +229,26 @@ func indeterminateIndicatorMovingBackAndForth(indicator string) IndeterminateInd
 
 func indeterminateIndicatorMovingLeftToRight(indicator string) IndeterminateIndicatorGenerator {
 	nextPosition := 0
+	indicatorLen := text.StringWidthWithoutEscSequences(indicator)
 
 	return func(maxLen int) IndeterminateIndicator {
-		currentPosition := nextPosition
+		if maxLen < 1 {
+			return IndeterminateIndicator{}
+		}
+		maxPos := maxLen - indicatorLen
+		if maxPos <= 0 {
+			return IndeterminateIndicator{
+				Position: 0,
+				Text:     text.Trim(indicator, maxLen),
+			}
+		}
 
-		nextPosition++
-		if nextPosition+text.StringWidthWithoutEscSequences(indicator) > maxLen {
+		currentPosition := nextPosition
+		if currentPosition < 0 || currentPosition > maxPos {
+			currentPosition = 0
+		}
+		nextPosition = currentPosition + 1
+		if nextPosition > maxPos {
 			nextPosition = 0
 		}
 
@@ -226,10 +261,22 @@ func indeterminateIndicatorMovingLeftToRight(indicator string) IndeterminateIndi
 
 func indeterminateIndicatorMovingRightToLeft(indicator string) IndeterminateIndicatorGenerator {
 	nextPosition := -1
+	indicatorLen := text.StringWidthWithoutEscSequences(indicator)
 
 	return func(maxLen int) IndeterminateIndicator {
-		if nextPosition == -1 {
-			nextPosition = maxLen - text.StringWidthWithoutEscSequences(indicator)
+		if maxLen < 1 {
+			return IndeterminateIndicator{}
+		}
+		maxPos := maxLen - indicatorLen
+		if maxPos <= 0 {
+			return IndeterminateIndicator{
+				Position: 0,
+				Text:     text.Trim(indicator, maxLen),
+			}
+		}
+
+		if nextPosition < 0 || nextPosition > maxPos {
+			nextPosition = maxPos
 		}
 		currentPosition := nextPosition
 		nextPosition--
@@ -254,22 +301,41 @@ func indeterminateIndicatorPacMan() IndeterminateIndicatorGenerator {
 			out.WriteString(strings.Repeat(" ", currentPosition))
 		}
 		out.WriteString(indicator)
-		out.WriteString(strings.Repeat(" ", maxLen-currentPosition-1))
+		if trailing := maxLen - currentPosition - 1; trailing > 0 {
+			out.WriteString(strings.Repeat(" ", trailing))
+		}
 		return out.String()
 	}
 
 	return func(maxLen int) IndeterminateIndicator {
+		if maxLen < 1 {
+			return IndeterminateIndicator{}
+		}
+		indicatorLen := text.StringWidthWithoutEscSequences(indicator)
+		maxPos := maxLen - indicatorLen
+		if maxPos <= 0 {
+			return IndeterminateIndicator{
+				Position: 0,
+				Text:     text.Trim(indicator, maxLen),
+			}
+		}
+
 		currentPosition := nextPosition
+		if currentPosition < 0 {
+			currentPosition = 0
+		} else if currentPosition > maxPos {
+			currentPosition = maxPos
+		}
 		currentText := generateIndicator(currentPosition, maxLen)
 
 		if currentPosition == 0 {
 			direction = 1
 			indicator = pacManMovingRight
-		} else if currentPosition+text.StringWidthWithoutEscSequences(indicator) == maxLen {
+		} else if currentPosition >= maxPos {
 			direction = -1
 			indicator = pacManMovingLeft
 		}
-		nextPosition += direction
+		nextPosition = currentPosition + direction
 
 		return IndeterminateIndicator{
 			Position: 0,
