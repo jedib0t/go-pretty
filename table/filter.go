@@ -94,18 +94,11 @@ func (t *Table) parseFilterBy(filterBy []FilterBy) []FilterBy {
 			}
 		}
 		if colNum > 0 {
-			// Parse each numeric threshold once for all rows.
-			if filter.CustomFilter == nil {
-				switch filter.Operator {
-				case GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual:
-					filter.Value = parseFilterNumber(filter.Value)
-				}
-			}
 			resFilterBy = append(resFilterBy, FilterBy{
 				Name:          filter.Name,
 				Number:        colNum,
 				Operator:      filter.Operator,
-				Value:         filter.Value,
+				Value:         prepareFilterValue(filter),
 				IgnoreCase:    filter.IgnoreCase,
 				CustomFilter:  filter.CustomFilter,
 				compiledRegex: compileFilterRegex(filter),
@@ -113,6 +106,17 @@ func (t *Table) parseFilterBy(filterBy []FilterBy) []FilterBy {
 		}
 	}
 	return resFilterBy
+}
+
+// prepareFilterValue parses each numeric threshold once for all rows.
+func prepareFilterValue(filter FilterBy) interface{} {
+	if filter.CustomFilter == nil {
+		switch filter.Operator {
+		case GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual:
+			return parseFilterNumber(filter.Value)
+		}
+	}
+	return filter.Value
 }
 
 func (t *Table) matchesFiltersRaw(row Row, filters []FilterBy) bool {
