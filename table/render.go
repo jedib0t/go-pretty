@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/jedib0t/go-pretty/v6/text"
 )
@@ -236,7 +235,7 @@ func (t *Table) renderLineContents(out *strings.Builder, row rowStr, hint render
 func (t *Table) renderLineMergeOutputs(out *strings.Builder, outLine *strings.Builder) {
 	outLineStr := outLine.String()
 	if text.StringWidthWithoutEscSequences(outLineStr) > t.style.Size.WidthMax {
-		trimLength := t.style.Size.WidthMax - utf8.RuneCountInString(t.style.Box.UnfinishedRow)
+		trimLength := t.style.Size.WidthMax - text.StringWidthWithoutEscSequences(t.style.Box.UnfinishedRow)
 		if trimLength > 0 {
 			out.WriteString(text.Trim(outLineStr, trimLength))
 			out.WriteString(t.style.Box.UnfinishedRow)
