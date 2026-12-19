@@ -46,7 +46,12 @@ func (t *Table) analyzeAndStringifyColumn(colIdx int, col interface{}, hint rend
 		colStr = convertValueToString(col)
 	}
 	colStr = strings.ReplaceAll(colStr, "\t", "    ")
-	colStr = text.ProcessCRLF(colStr)
+	if t.renderMode == renderModeCSV {
+		// A lone CR is data in CSV. Only normalize CRLF line endings.
+		colStr = strings.ReplaceAll(colStr, "\r\n", "\n")
+	} else {
+		colStr = text.ProcessCRLF(colStr)
+	}
 	// Avoid fmt.Sprintf when direction modifier is empty (most common case)
 	if t.directionModifier == "" {
 		return colStr
