@@ -51,7 +51,7 @@ func TestTable_FilterFloat32(t *testing.T) {
 		assert.True(t, matches(GreaterThanOrEqual), "%v >= itself", value)
 	}
 
-	for _, cell := range []interface{}{"0.1", float64(0.1)} {
+	for _, cell := range []interface{}{"0.1", "0.10", float64(0.1)} {
 		filter := FilterBy{Number: 1, Operator: LessThan, Value: float32(0.1)}
 		assert.False(t, table.matchesFilterRaw(Row{cell}, filter), "%T(0.1) < float32(0.1)", cell)
 		filter.Operator = LessThanOrEqual
@@ -59,7 +59,7 @@ func TestTable_FilterFloat32(t *testing.T) {
 	}
 }
 
-func TestTable_FilterLargeIntegers(t *testing.T) {
+func TestTable_FilterNumericPrecision(t *testing.T) {
 	for _, values := range []struct {
 		name      string
 		low, high interface{}
@@ -69,6 +69,9 @@ func TestTable_FilterLargeIntegers(t *testing.T) {
 		{"max-int64", int64(math.MaxInt64 - 1), int64(math.MaxInt64)},
 		{"max-uint64", uint64(math.MaxUint64 - 1), uint64(math.MaxUint64)},
 		{"string", "9007199254740992", "9007199254740993"},
+		{"timestamps", "1700000000.000000001", "1700000000.000000002"},
+		{"negative-decimal", "-1.00000000000000001", -1},
+		{"exponent", int64(9007199254740992), "9.007199254740993e15"},
 	} {
 		t.Run(values.name, func(t *testing.T) {
 			for _, test := range []struct {
