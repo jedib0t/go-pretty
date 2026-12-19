@@ -788,5 +788,49 @@ func TestTable_FilterRows(t *testing.T) {
 | 5 | Bran   |
 +---+--------+`, tw.Render())
 		})
+
+		t.Run("WithRowConfig", func(t *testing.T) {
+			tw := NewWriter()
+			tw.AppendHeader(Row{"#", "Col1", "Col2"})
+			tw.AppendRow(Row{1, "A", "A"})
+			tw.AppendRow(Row{2, "B", "B"}, RowConfig{AutoMerge: true})
+			tw.AppendRow(Row{3, "C", "C"})
+			tw.SetStyle(StyleDefault)
+
+			// filtering out row 1 keeps AutoMerge on row 2 and not on row 3
+			tw.FilterBy([]FilterBy{{Number: 1, Operator: GreaterThan, Value: 1}})
+			expectedFiltered := `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 2 |      B      |
+| 3 | C    | C    |
++---+------+------+`
+			assert.Equal(t, expectedFiltered, tw.Render())
+			assert.Equal(t, expectedFiltered, tw.Render())
+
+			// removing the filter restores AutoMerge to row 2 only
+			tw.FilterBy(nil)
+			assert.Equal(t, `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 1 | A    | A    |
+| 2 |      B      |
+| 3 | C    | C    |
++---+------+------+`, tw.Render())
+
+			// appending a row with RowConfig after a filtered render attaches it to the new row
+			tw.FilterBy([]FilterBy{{Number: 1, Operator: GreaterThan, Value: 1}})
+			_ = tw.Render()
+			tw.AppendRow(Row{4, "D", "D"}, RowConfig{AutoMerge: true})
+			tw.FilterBy(nil)
+			assert.Equal(t, `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 1 | A    | A    |
+| 2 |      B      |
+| 3 | C    | C    |
+| 4 |      D      |
++---+-------------+`, tw.Render())
+		})
 	})
 }
