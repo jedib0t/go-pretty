@@ -46,8 +46,8 @@ func (t *Table) analyzeAndStringifyColumn(colIdx int, col interface{}, hint rend
 		colStr = convertValueToString(col)
 	}
 	colStr = strings.ReplaceAll(colStr, "\t", "    ")
-	if t.renderMode == renderModeCSV {
-		// A lone CR is data in CSV. Only normalize CRLF line endings.
+	if t.renderMode == renderModeCSV || t.renderMode == renderModeTSV {
+		// A lone CR is data in CSV and TSV. Only normalize CRLF line endings.
 		colStr = strings.ReplaceAll(colStr, "\r\n", "\n")
 	} else {
 		colStr = text.ProcessCRLF(colStr)
