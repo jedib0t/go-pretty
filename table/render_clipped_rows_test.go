@@ -324,3 +324,26 @@ func TestTable_Render_SkipEmptyRowsWhenClipped(t *testing.T) {
 +----+-- ~`)
 	})
 }
+
+func TestTable_Render_UnfinishedRowWidth(t *testing.T) {
+	for _, tc := range []struct {
+		name, marker, prefix string
+	}{
+		{"wide", "界", "| abcd"},
+		{"combining", "e\u0301", "| abcde"},
+		{"colored", "\x1b[31m~\x1b[0m", "| abcde"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tw := NewWriter()
+			tw.Style().Size.WidthMax = 8
+			tw.Style().Box.UnfinishedRow = tc.marker
+			tw.AppendRow(Row{"abcdefgh"})
+
+			out := tw.Render()
+			assert.Contains(t, out, tc.prefix+tc.marker)
+			for _, line := range strings.Split(out, "\n") {
+				assert.Equal(t, 8, text.StringWidthWithoutEscSequences(line))
+			}
+		})
+	}
+}
