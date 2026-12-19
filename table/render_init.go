@@ -343,20 +343,7 @@ func (t *Table) initForRenderRows() {
 
 // initForRenderFilterRows filters the raw rows by removing non-matching rows from t.rowsRawFiltered.
 func (t *Table) initForRenderFilterRows() {
-	// Restore original rows before filtering (in case of multiple renders with different filters)
-	if len(t.rowsRaw) > 0 {
-		t.rowsRawFiltered = make([]Row, len(t.rowsRaw))
-		for i, row := range t.rowsRaw {
-			rowCopy := make(Row, len(row))
-			copy(rowCopy, row)
-			t.rowsRawFiltered[i] = rowCopy
-		}
-	}
-	// Likewise, start from the separators as appended to the original rows
-	t.separators = make(map[int]bool, len(t.separatorsRaw))
-	for k, v := range t.separatorsRaw {
-		t.separators[k] = v
-	}
+	t.initForRenderResetFilteredState()
 
 	if len(t.filterBy) == 0 {
 		// No filters, nothing to do
@@ -382,6 +369,35 @@ func (t *Table) initForRenderFilterRows() {
 	}
 	t.rowsRawFiltered = filteredRows
 
+	t.initForRenderRemapFilteredMetadata(keptIndices)
+}
+
+func (t *Table) initForRenderResetFilteredState() {
+	// Restore original rows before filtering (in case of multiple renders with different filters)
+	if len(t.rowsRaw) > 0 {
+		t.rowsRawFiltered = make([]Row, len(t.rowsRaw))
+		for i, row := range t.rowsRaw {
+			rowCopy := make(Row, len(row))
+			copy(rowCopy, row)
+			t.rowsRawFiltered[i] = rowCopy
+		}
+	}
+	// Likewise, start from the separators and row configs as appended to the original rows
+	t.separators = make(map[int]bool, len(t.separatorsRaw))
+	for k, v := range t.separatorsRaw {
+		t.separators[k] = v
+	}
+	if len(t.rowsConfigMapRaw) > 0 {
+		t.rowsConfigMap = make(map[int]RowConfig, len(t.rowsConfigMapRaw))
+		for k, v := range t.rowsConfigMapRaw {
+			t.rowsConfigMap[k] = v
+		}
+	} else {
+		t.rowsConfigMap = nil
+	}
+}
+
+func (t *Table) initForRenderRemapFilteredMetadata(keptIndices []int) {
 	// Update separators map to reflect filtered rows
 	if len(t.separatorsRaw) > 0 {
 		newSeparators := make(map[int]bool)
@@ -391,6 +407,17 @@ func (t *Table) initForRenderFilterRows() {
 			}
 		}
 		t.separators = newSeparators
+	}
+
+	// Update row configs map to reflect filtered rows
+	if len(t.rowsConfigMapRaw) > 0 {
+		newRowsConfigMap := make(map[int]RowConfig)
+		for newIdx, origIdx := range keptIndices {
+			if cfg, ok := t.rowsConfigMapRaw[origIdx]; ok {
+				newRowsConfigMap[newIdx] = cfg
+			}
+		}
+		t.rowsConfigMap = newRowsConfigMap
 	}
 }
 
@@ -532,6 +559,17 @@ func (t *Table) initForRenderSortRows() {
 		sortedRows[idx] = t.rows[t.sortedRowIndices[idx]]
 	}
 	t.rows = sortedRows
+
+	// re-index row configs to follow the sorted rows
+	if len(t.rowsConfigMap) > 0 {
+		sortedRowsConfigMap := make(map[int]RowConfig, len(t.rowsConfigMap))
+		for newIdx, oldIdx := range t.sortedRowIndices {
+			if cfg, ok := t.rowsConfigMap[oldIdx]; ok {
+				sortedRowsConfigMap[newIdx] = cfg
+			}
+		}
+		t.rowsConfigMap = sortedRowsConfigMap
+	}
 }
 
 func (t *Table) initForRenderSuppressColumns() {
@@ -578,6 +616,7 @@ func (t *Table) reset() {
 	t.rowSeparators = nil
 	t.rows = nil
 	t.rowsColors = nil
+	t.rowsConfigMap = nil
 	t.rowsFooter = nil
 	t.rowsHeader = nil
 	t.sortedRowIndices = nil
