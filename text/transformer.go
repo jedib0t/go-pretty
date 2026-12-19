@@ -175,10 +175,11 @@ func NewUnixTimeTransformer(layout string, location *time.Location) Transformer 
 	transformer := NewTimeTransformer(layout, location)
 
 	return func(val interface{}) string {
-		if unixTime, ok := val.(int64); ok {
-			return formatTimeUnix(unixTime, transformer)
-		} else if unixTimeStr, ok := val.(string); ok {
-			if unixTime, err := strconv.ParseInt(unixTimeStr, 10, 64); err == nil {
+		switch v := val.(type) {
+		case int64:
+			return formatTimeUnix(v, transformer)
+		case int, int32, uint, uint32, uint64, string:
+			if unixTime, err := strconv.ParseInt(fmt.Sprint(v), 10, 64); err == nil {
 				return formatTimeUnix(unixTime, transformer)
 			}
 		}

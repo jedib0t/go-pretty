@@ -312,6 +312,14 @@ func TestNewUnixTimeTransformer(t *testing.T) {
 
 	assert.Equal(t, "0.123456", transformer(float32(0.123456)))
 
+	// the other integer types that can hold a timestamp
+	for _, val := range []interface{}{
+		int(inUnixTime), int32(inUnixTime), uint(inUnixTime), uint32(inUnixTime), uint64(inUnixTime),
+	} {
+		assert.Equal(t, expected, transformer(val), "%T", val)
+	}
+	assert.Equal(t, "18446744073709551615", transformer(uint64(math.MaxUint64)))
+
 	// timestamps before the epoch, in every unit
 	transformer = NewUnixTimeTransformer(time.RFC3339, time.UTC)
 	inUnixTime = time.Date(1955, time.February, 24, 10, 30, 0, 0, time.UTC).Unix()
