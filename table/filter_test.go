@@ -39,6 +39,26 @@ func TestTable_calculateNumColumnsFromRaw(t *testing.T) {
 	})
 }
 
+func TestTable_FilterFloat32(t *testing.T) {
+	table := Table{}
+	for _, value := range []float32{0.1, 0.7} {
+		matches := func(op FilterOperator) bool {
+			return table.matchesFilterRaw(Row{value}, FilterBy{Number: 1, Operator: op, Value: value})
+		}
+		assert.False(t, matches(LessThan), "%v < itself", value)
+		assert.False(t, matches(GreaterThan), "%v > itself", value)
+		assert.True(t, matches(LessThanOrEqual), "%v <= itself", value)
+		assert.True(t, matches(GreaterThanOrEqual), "%v >= itself", value)
+	}
+
+	for _, cell := range []interface{}{"0.1", float64(0.1)} {
+		filter := FilterBy{Number: 1, Operator: LessThan, Value: float32(0.1)}
+		assert.False(t, table.matchesFilterRaw(Row{cell}, filter), "%T(0.1) < float32(0.1)", cell)
+		filter.Operator = LessThanOrEqual
+		assert.True(t, table.matchesFilterRaw(Row{cell}, filter), "%T(0.1) <= float32(0.1)", cell)
+	}
+}
+
 func TestTable_FilterLargeIntegers(t *testing.T) {
 	for _, values := range []struct {
 		name      string
@@ -767,6 +787,50 @@ func TestTable_FilterRows(t *testing.T) {
 +---+--------+
 | 5 | Bran   |
 +---+--------+`, tw.Render())
+		})
+
+		t.Run("WithRowConfig", func(t *testing.T) {
+			tw := NewWriter()
+			tw.AppendHeader(Row{"#", "Col1", "Col2"})
+			tw.AppendRow(Row{1, "A", "A"})
+			tw.AppendRow(Row{2, "B", "B"}, RowConfig{AutoMerge: true})
+			tw.AppendRow(Row{3, "C", "C"})
+			tw.SetStyle(StyleDefault)
+
+			// filtering out row 1 keeps AutoMerge on row 2 and not on row 3
+			tw.FilterBy([]FilterBy{{Number: 1, Operator: GreaterThan, Value: 1}})
+			expectedFiltered := `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 2 |      B      |
+| 3 | C    | C    |
++---+------+------+`
+			assert.Equal(t, expectedFiltered, tw.Render())
+			assert.Equal(t, expectedFiltered, tw.Render())
+
+			// removing the filter restores AutoMerge to row 2 only
+			tw.FilterBy(nil)
+			assert.Equal(t, `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 1 | A    | A    |
+| 2 |      B      |
+| 3 | C    | C    |
++---+------+------+`, tw.Render())
+
+			// appending a row with RowConfig after a filtered render attaches it to the new row
+			tw.FilterBy([]FilterBy{{Number: 1, Operator: GreaterThan, Value: 1}})
+			_ = tw.Render()
+			tw.AppendRow(Row{4, "D", "D"}, RowConfig{AutoMerge: true})
+			tw.FilterBy(nil)
+			assert.Equal(t, `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 1 | A    | A    |
+| 2 |      B      |
+| 3 | C    | C    |
+| 4 |      D      |
++---+-------------+`, tw.Render())
 		})
 	})
 }

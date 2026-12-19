@@ -123,9 +123,9 @@ func TestTable_AppendRow(t *testing.T) {
 	assert.Equal(t, 3, table.Length())
 	assert.Equal(t, 0, len(table.rowsFooterRaw))
 	assert.Equal(t, 0, len(table.rowsHeaderRaw))
-	assert.False(t, table.rowsConfigMap[0].AutoMerge)
-	assert.False(t, table.rowsConfigMap[1].AutoMerge)
-	assert.True(t, table.rowsConfigMap[2].AutoMerge)
+	assert.False(t, table.rowsConfigMapRaw[0].AutoMerge)
+	assert.False(t, table.rowsConfigMapRaw[1].AutoMerge)
+	assert.True(t, table.rowsConfigMapRaw[2].AutoMerge)
 }
 
 func TestTable_AppendRows(t *testing.T) {
@@ -146,10 +146,10 @@ func TestTable_AppendRows(t *testing.T) {
 	assert.Equal(t, 4, table.Length())
 	assert.Equal(t, 0, len(table.rowsFooterRaw))
 	assert.Equal(t, 0, len(table.rowsHeaderRaw))
-	assert.False(t, table.rowsConfigMap[0].AutoMerge)
-	assert.False(t, table.rowsConfigMap[1].AutoMerge)
-	assert.True(t, table.rowsConfigMap[2].AutoMerge)
-	assert.True(t, table.rowsConfigMap[3].AutoMerge)
+	assert.False(t, table.rowsConfigMapRaw[0].AutoMerge)
+	assert.False(t, table.rowsConfigMapRaw[1].AutoMerge)
+	assert.True(t, table.rowsConfigMapRaw[2].AutoMerge)
+	assert.True(t, table.rowsConfigMapRaw[3].AutoMerge)
 }
 
 func TestTable_ImportGrid(t *testing.T) {
@@ -288,29 +288,57 @@ func TestTable_Length(t *testing.T) {
 
 func TestTable_ResetFooters(t *testing.T) {
 	table := Table{}
-	table.AppendFooter(testFooter)
+	table.AppendFooter(Row{"A", "A"}, RowConfig{AutoMerge: true})
 	assert.NotEmpty(t, table.rowsFooterRaw)
+	assert.NotEmpty(t, table.rowsFooterConfigMap)
 
 	table.ResetFooters()
 	assert.Empty(t, table.rowsFooterRaw)
+	assert.Empty(t, table.rowsFooterConfigMap)
+
+	// new footers after ResetFooters do not inherit previous RowConfig
+	table.AppendFooter(Row{"B", "B"})
+	table.SetStyle(StyleDefault)
+	assert.Equal(t, `+---+---+
+| B | B |
++---+---+`, table.Render())
 }
 
 func TestTable_ResetHeaders(t *testing.T) {
 	table := Table{}
-	table.AppendHeader(testHeader)
+	table.AppendHeader(Row{"A", "A"}, RowConfig{AutoMerge: true})
 	assert.NotEmpty(t, table.rowsHeaderRaw)
+	assert.NotEmpty(t, table.rowsHeaderConfigMap)
 
 	table.ResetHeaders()
 	assert.Empty(t, table.rowsHeaderRaw)
+	assert.Empty(t, table.rowsHeaderConfigMap)
+
+	// new headers after ResetHeaders do not inherit previous RowConfig
+	table.AppendHeader(Row{"B", "B"})
+	table.SetStyle(StyleDefault)
+	assert.Equal(t, `+---+---+
+| B | B |
++---+---+
++---+---+`, table.Render())
 }
 
 func TestTable_ResetRows(t *testing.T) {
 	table := Table{}
-	table.AppendRows(testRows)
+	table.AppendRow(Row{"A", "A"}, RowConfig{AutoMerge: true})
 	assert.NotEmpty(t, table.rowsRawFiltered)
 
 	table.ResetRows()
 	assert.Empty(t, table.rowsRawFiltered)
+	assert.Empty(t, table.rowsConfigMapRaw)
+	assert.Empty(t, table.rowsConfigMap)
+
+	// new rows after ResetRows do not inherit previous RowConfig
+	table.AppendRow(Row{"B", "B"})
+	table.SetStyle(StyleDefault)
+	assert.Equal(t, `+---+---+
+| B | B |
++---+---+`, table.Render())
 }
 
 func TestTable_SetAllowedRowLength(t *testing.T) {

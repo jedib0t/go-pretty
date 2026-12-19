@@ -233,3 +233,9 @@ func FuzzAlign_Apply(f *testing.F) {
 		}
 	})
 }
+
+func TestJustifyPreservesWordBoundariesWhenTooNarrow(t *testing.T) {
+	assert.Equal(t, "one two three", AlignJustify.Apply("one two three", 12))
+	assert.Equal(t, "猫 犬", AlignJustify.Apply("猫 犬", 4))
+	assert.Equal(t, "one two", AlignJustify.Apply("one   two", 7))
+}
