@@ -59,6 +59,32 @@ func TestTable_FilterFloat32(t *testing.T) {
 	}
 }
 
+func TestTable_FilterNumericCompatibility(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		cell  interface{}
+		value interface{}
+		want  bool
+	}{
+		{"decimal", 1.5, float32(1.25), true},
+		{"exponent", "1e3", "999", true},
+		{"positive-infinity", math.Inf(1), int64(math.MaxInt64), true},
+		{"infinite-threshold", int64(math.MaxInt64), math.Inf(1), false},
+		{"nan-cell", math.NaN(), 0, false},
+		{"nan-threshold", 1, math.NaN(), false},
+		{"invalid-cell", "invalid", 0, false},
+		{"invalid-threshold", 1, "invalid", false},
+		{"overflow-cell", "1e999", 0, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			table := Table{}
+			assert.Equal(t, test.want, table.matchesFilterRaw(Row{test.cell}, FilterBy{
+				Number: 1, Operator: GreaterThan, Value: test.value,
+			}))
+		})
+	}
+}
+
 func TestTable_FilterNumericPrecision(t *testing.T) {
 	for _, values := range []struct {
 		name      string
@@ -94,32 +120,6 @@ func TestTable_FilterNumericPrecision(t *testing.T) {
 					assert.Equal(t, test.want, table.rowsRawFiltered)
 				})
 			}
-		})
-	}
-}
-
-func TestTable_FilterNumericCompatibility(t *testing.T) {
-	for _, test := range []struct {
-		name  string
-		cell  interface{}
-		value interface{}
-		want  bool
-	}{
-		{"decimal", 1.5, float32(1.25), true},
-		{"exponent", "1e3", "999", true},
-		{"positive-infinity", math.Inf(1), int64(math.MaxInt64), true},
-		{"infinite-threshold", int64(math.MaxInt64), math.Inf(1), false},
-		{"nan-cell", math.NaN(), 0, false},
-		{"nan-threshold", 1, math.NaN(), false},
-		{"invalid-cell", "invalid", 0, false},
-		{"invalid-threshold", 1, "invalid", false},
-		{"overflow-cell", "1e999", 0, false},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			table := Table{}
-			assert.Equal(t, test.want, table.matchesFilterRaw(Row{test.cell}, FilterBy{
-				Number: 1, Operator: GreaterThan, Value: test.value,
-			}))
 		})
 	}
 }

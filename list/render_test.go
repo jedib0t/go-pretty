@@ -35,27 +35,6 @@ b The Dark Tower
 	assert.Equal(t, expectedOut, lw.Render())
 }
 
-func TestList_Render_WideConnector(t *testing.T) {
-	style := StyleConnectedLight
-	style.CharItemVertical = "｜ "
-	lw := NewWriter()
-	lw.SetStyle(style)
-	lw.AppendItem("Catalog")
-	lw.Indent()
-	lw.AppendItem("Available")
-	lw.UnIndent()
-	lw.AppendItem("Archive")
-	lw.Indent()
-	lw.AppendItem("Archived\nRead-only")
-
-	expectedOut := `┌─ Catalog
-｜ └─ Available
-└─ Archive
-   └─ Archived
-      Read-only`
-	assert.Equal(t, expectedOut, lw.Render())
-}
-
 func TestList_Render_Complex(t *testing.T) {
 	lw := NewWriter()
 	lw.AppendItem("The Houses of Westeros")
@@ -354,5 +333,26 @@ func TestList_Render_UnindentAll(t *testing.T) {
       * The
         * Way
 * Right?`
+	assert.Equal(t, expectedOut, lw.Render())
+}
+
+func TestList_Render_WideConnector(t *testing.T) {
+	style := StyleConnectedLight
+	style.CharItemVertical = "｜ "
+	lw := NewWriter()
+	lw.SetStyle(style)
+	lw.AppendItem("Catalog")
+	lw.Indent()
+	lw.AppendItem("Available")
+	lw.UnIndent()
+	lw.AppendItem("Archive")
+	lw.Indent()
+	lw.AppendItem("Archived\nRead-only")
+
+	expectedOut := `┌─ Catalog
+｜ └─ Available
+└─ Archive
+   └─ Archived
+      Read-only`
 	assert.Equal(t, expectedOut, lw.Render())
 }

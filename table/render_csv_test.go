@@ -67,6 +67,21 @@ func TestTable_RenderCSV_AutoIndex(t *testing.T) {
 ,AF,BF,CF,DF,EF,FF,GF,HF,IF,JF`)
 }
 
+func TestTable_RenderCSV_CarriageReturns(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendRow(Row{"one\rtwo", "end\r"})
+	tw.AppendRow(Row{"\rstart", "a\r\nb"})
+
+	records, err := csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
+	assert.NoError(t, err)
+	assert.Equal(t, [][]string{{"one\rtwo", "end\r"}, {"\rstart", "a\nb"}}, records)
+
+	tw.Style().CSV.FieldProtection = true
+	records, err = csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
+	assert.NoError(t, err)
+	assert.Equal(t, [][]string{{"one\rtwo", "end\r"}, {"'\rstart", "a\nb"}}, records)
+}
+
 func TestTable_RenderCSV_DoubleQuotes(t *testing.T) {
 	tw := NewWriter()
 	tw.AppendHeader(Row{"Name", "Quote"})
@@ -76,11 +91,6 @@ func TestTable_RenderCSV_DoubleQuotes(t *testing.T) {
 	compareOutput(t, tw.RenderCSV(), `
 Name,Quote
 Jaime,"she said ""hi"" to me"`)
-}
-
-func TestTable_RenderCSV_Empty(t *testing.T) {
-	tw := NewWriter()
-	assert.Empty(t, tw.RenderCSV())
 }
 
 // testEmptyFieldsCases are tables with empty fields and rows that should
@@ -184,6 +194,11 @@ func testEmptyFields(t *testing.T, render func(tw Writer) string, parse func(out
 			assert.Equal(t, tc.want, records)
 		})
 	}
+}
+
+func TestTable_RenderCSV_Empty(t *testing.T) {
+	tw := NewWriter()
+	assert.Empty(t, tw.RenderCSV())
 }
 
 func TestTable_RenderCSV_EmptyFields(t *testing.T) {
@@ -301,21 +316,6 @@ func TestTable_RenderCSV_RoundTrip(t *testing.T) {
 			assert.Equal(t, fmt.Sprint(row[1]), records[idx+1][1])
 		}
 	}
-}
-
-func TestTable_RenderCSV_CarriageReturns(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendRow(Row{"one\rtwo", "end\r"})
-	tw.AppendRow(Row{"\rstart", "a\r\nb"})
-
-	records, err := csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
-	assert.NoError(t, err)
-	assert.Equal(t, [][]string{{"one\rtwo", "end\r"}, {"\rstart", "a\nb"}}, records)
-
-	tw.Style().CSV.FieldProtection = true
-	records, err = csv.NewReader(strings.NewReader(tw.RenderCSV())).ReadAll()
-	assert.NoError(t, err)
-	assert.Equal(t, [][]string{{"one\rtwo", "end\r"}, {"'\rstart", "a\nb"}}, records)
 }
 
 func TestTable_RenderCSV_Sorted(t *testing.T) {
