@@ -930,23 +930,6 @@ func (t *Table) shouldMergeCellsVerticallyAbove(colIdx int, hint renderHint) boo
 	return false
 }
 
-func (t *Table) shouldMergeCellsVerticallyBelow(colIdx int, hint renderHint) int {
-	numRowsToMerge := 0
-	if t.columnConfigMap[colIdx].AutoMerge && colIdx < t.numColumns {
-		numRowsToMerge = 1
-		rowCurr := t.getRow(hint.rowNumber-1, hint)
-		for rowIdx := hint.rowNumber; rowIdx < len(t.rows); rowIdx++ {
-			rowNext := t.getRow(rowIdx, hint)
-			if colIdx < len(rowCurr) && colIdx < len(rowNext) && rowNext[colIdx] == rowCurr[colIdx] {
-				numRowsToMerge++
-			} else {
-				break
-			}
-		}
-	}
-	return numRowsToMerge
-}
-
 func (t *Table) shouldSeparateRows(rowIdx int, numRows int) bool {
 	// not asked to separate rows and no manually added separator
 	if !t.style.Options.SeparateRows && !t.separators[rowIdx] {

@@ -179,6 +179,53 @@ func TestTable_RenderHTML_AutoMergeColumn(t *testing.T) {
   </tbody>
 </table>`)
 	})
+	t.Run("header and footer taller than body", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"Region", "Sales"})
+		tw.AppendHeader(Row{"Region", "USD"})
+		tw.AppendRow(Row{"West", 43})
+		tw.AppendFooter(Row{"Total", 43})
+		tw.AppendFooter(Row{"Total", "USD"})
+		tw.SetColumnConfigs([]ColumnConfig{{Number: 1, AutoMerge: true}})
+
+		out := tw.RenderHTML()
+		assert.Contains(t, out, "<th rowspan=2>Region</th>")
+		assert.Contains(t, out, "<td rowspan=2>Total</td>")
+	})
+	t.Run("horizontal span interrupts vertical spans", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"L", "", "", "A"})
+		tw.AppendHeader(Row{"L", "", "", "B"}, RowConfig{AutoMerge: true})
+		tw.AppendHeader(Row{"L", "", "", "C"})
+		tw.AppendHeader(Row{"L", "", "", "D"})
+		tw.AppendRow(Row{"a", "b", "c", "d"})
+		tw.SetColumnConfigs([]ColumnConfig{
+			{Number: 1, AutoMerge: true},
+			{Number: 2, AutoMerge: true},
+			{Number: 3, AutoMerge: true},
+		})
+
+		assert.Contains(t, tw.RenderHTML(), `  <thead>
+  <tr>
+    <th rowspan=4>L</th>
+    <th>&nbsp;</th>
+    <th>&nbsp;</th>
+    <th>A</th>
+  </tr>
+  <tr>
+    <th align="center" colspan=2>&nbsp;</th>
+    <th>B</th>
+  </tr>
+  <tr>
+    <th rowspan=2>&nbsp;</th>
+    <th rowspan=2>&nbsp;</th>
+    <th>C</th>
+  </tr>
+  <tr>
+    <th>D</th>
+  </tr>
+  </thead>`)
+	})
 }
 
 func TestTable_RenderHTML_AutoMergeRow(t *testing.T) {
