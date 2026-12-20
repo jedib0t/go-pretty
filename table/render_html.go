@@ -164,27 +164,6 @@ func (t *Table) htmlRenderColumnAutoIndex(out *strings.Builder, hint renderHint)
 	}
 }
 
-func (t *Table) htmlRowSpan(rows []rowStr, colIdx int, hint renderHint) int {
-	row := rows[hint.rowNumber-1]
-	if !t.columnConfigMap[colIdx].AutoMerge || colIdx >= len(row) {
-		return 1
-	}
-	span := 1
-	for idx := hint.rowNumber; idx < len(rows); idx++ {
-		next := rows[idx]
-		if colIdx >= len(next) || next[colIdx] != row[colIdx] {
-			break
-		}
-		// Stop before any cell that belongs to a horizontal span.
-		hint.rowNumber = idx + 1
-		if t.getRowConfig(hint).AutoMerge && (next.areEqual(colIdx-1, colIdx) || next.areEqual(colIdx, colIdx+1)) {
-			break
-		}
-		span++
-	}
-	return span
-}
-
 func (t *Table) htmlRenderRow(out *strings.Builder, rows []rowStr, spanEnds []int, hint renderHint) {
 	row := rows[hint.rowNumber-1]
 	out.WriteString("  <tr>\n")
@@ -309,4 +288,25 @@ func (t *Table) htmlRenderTitle(out *strings.Builder) {
 		out.WriteString(title)
 		out.WriteString("</caption>\n")
 	}
+}
+
+func (t *Table) htmlRowSpan(rows []rowStr, colIdx int, hint renderHint) int {
+	row := rows[hint.rowNumber-1]
+	if !t.columnConfigMap[colIdx].AutoMerge || colIdx >= len(row) {
+		return 1
+	}
+	span := 1
+	for idx := hint.rowNumber; idx < len(rows); idx++ {
+		next := rows[idx]
+		if colIdx >= len(next) || next[colIdx] != row[colIdx] {
+			break
+		}
+		// Stop before any cell that belongs to a horizontal span.
+		hint.rowNumber = idx + 1
+		if t.getRowConfig(hint).AutoMerge && (next.areEqual(colIdx-1, colIdx) || next.areEqual(colIdx, colIdx+1)) {
+			break
+		}
+		span++
+	}
+	return span
 }

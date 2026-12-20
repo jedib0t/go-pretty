@@ -65,6 +65,23 @@ func TestTable_RenderMarkdown_AutoIndex(t *testing.T) {
 | | AF | BF | CF | DF | EF | FF | GF | HF | IF | JF |`)
 }
 
+func TestTable_RenderMarkdown_BackslashesBeforePipes(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(Row{"Value", "Tag"})
+	tw.AppendRows([]Row{
+		{`a\|b`, "one"},
+		{`a\\|b`, "two"},
+		{`C:\folder\name|x`, "path"},
+	})
+
+	compareOutput(t, tw.RenderMarkdown(), `
+| Value | Tag |
+| --- | --- |
+| a\\\|b | one |
+| a\\\\\|b | two |
+| C:\folder\name\|x | path |`)
+}
+
 func TestTable_RenderMarkdown_Empty(t *testing.T) {
 	tw := NewWriter()
 	assert.Empty(t, tw.RenderMarkdown())
@@ -202,23 +219,6 @@ func TestTable_RenderMarkdown_Padded_EscapedContent(t *testing.T) {
 | a               | x     |
 | one\|two\|three | y     |
 | multi<br/>line  | z     |`)
-}
-
-func TestTable_RenderMarkdown_BackslashesBeforePipes(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(Row{"Value", "Tag"})
-	tw.AppendRows([]Row{
-		{`a\|b`, "one"},
-		{`a\\|b`, "two"},
-		{`C:\folder\name|x`, "path"},
-	})
-
-	compareOutput(t, tw.RenderMarkdown(), `
-| Value | Tag |
-| --- | --- |
-| a\\\|b | one |
-| a\\\\\|b | two |
-| C:\folder\name\|x | path |`)
 }
 
 func TestTable_RenderMarkdown_Sorted(t *testing.T) {

@@ -190,6 +190,19 @@ First Name	Last Name	Salary
 	}
 }
 
+func TestTable_RenderTSV_CarriageReturns(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendRow(Row{"Invoice 12\rPaid", "end\r"})
+	tw.AppendRow(Row{"\rstart", "a\r\nb"})
+	tw.AppendRow(Row{"\r", `quoted "text"`})
+
+	reader := csv.NewReader(strings.NewReader(tw.RenderTSV()))
+	reader.Comma = '\t'
+	records, err := reader.ReadAll()
+	assert.NoError(t, err)
+	assert.Equal(t, [][]string{{"Invoice 12\rPaid", "end\r"}, {"\rstart", "a\nb"}, {"\r", `quoted "text"`}}, records)
+}
+
 func TestTable_RenderTSV_EmptyFields(t *testing.T) {
 	// TSV has no quoting, so a lone empty field is an empty line; parse the
 	// output the way a plain TSV reader would
@@ -226,17 +239,4 @@ func TestTable_RenderTSV_SuppressTrailingSpaces(t *testing.T) {
 		{"d", "e", "f  "},
 	})
 	assert.Equal(t, "a\tb \t\nc\t\t\n\t\t\nd\te\tf", tw.RenderTSV())
-}
-
-func TestTable_RenderTSV_CarriageReturns(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendRow(Row{"Invoice 12\rPaid", "end\r"})
-	tw.AppendRow(Row{"\rstart", "a\r\nb"})
-	tw.AppendRow(Row{"\r", `quoted "text"`})
-
-	reader := csv.NewReader(strings.NewReader(tw.RenderTSV()))
-	reader.Comma = '\t'
-	records, err := reader.ReadAll()
-	assert.NoError(t, err)
-	assert.Equal(t, [][]string{{"Invoice 12\rPaid", "end\r"}, {"\rstart", "a\nb"}, {"\r", `quoted "text"`}}, records)
 }

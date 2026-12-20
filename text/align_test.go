@@ -141,6 +141,12 @@ func TestAlign_Apply_JustifyCJKOverflow(t *testing.T) {
 	})
 }
 
+func TestAlign_Apply_JustifyWordBoundaries(t *testing.T) {
+	assert.Equal(t, "one two three", AlignJustify.Apply("one two three", 12))
+	assert.Equal(t, "猫 犬", AlignJustify.Apply("猫 犬", 4))
+	assert.Equal(t, "one two", AlignJustify.Apply("one   two", 7))
+}
+
 func ExampleAlign_HTMLProperty() {
 	fmt.Printf("AlignDefault: '%s'\n", AlignDefault.HTMLProperty())
 	fmt.Printf("AlignLeft   : '%s'\n", AlignLeft.HTMLProperty())
@@ -232,10 +238,4 @@ func FuzzAlign_Apply(f *testing.F) {
 			a.Apply(s, maxLength)
 		}
 	})
-}
-
-func TestJustifyPreservesWordBoundariesWhenTooNarrow(t *testing.T) {
-	assert.Equal(t, "one two three", AlignJustify.Apply("one two three", 12))
-	assert.Equal(t, "猫 犬", AlignJustify.Apply("猫 犬", 4))
-	assert.Equal(t, "one two", AlignJustify.Apply("one   two", 7))
 }

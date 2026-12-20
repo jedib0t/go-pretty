@@ -16,6 +16,46 @@ func Test_exactNumber(t *testing.T) {
 	assert.Equal(t, big.NewRat(3, 2), exactNumber("one and a half", 1.5))
 }
 
+func TestTable_SortByWithRowConfig(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(Row{"#", "Col1", "Col2"})
+	tw.AppendRow(Row{3, "C", "C"})
+	tw.AppendRow(Row{1, "A", "A"}, RowConfig{AutoMerge: true})
+	tw.AppendRow(Row{2, "B", "B"})
+	tw.SetStyle(StyleDefault)
+
+	// sorting moves row 1 to the top along with its AutoMerge config
+	tw.SortBy([]SortBy{{Number: 1, Mode: AscNumeric}})
+	assert.Equal(t, `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 1 |      A      |
+| 2 | B    | B    |
+| 3 | C    | C    |
++---+------+------+`, tw.Render())
+
+	// combining FilterBy and SortBy keeps RowConfig on the matching row
+	tw.FilterBy([]FilterBy{{Number: 1, Operator: LessThan, Value: 3}})
+	tw.SortBy([]SortBy{{Number: 1, Mode: DscNumeric}})
+	assert.Equal(t, `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 2 | B    | B    |
+| 1 |      A      |
++---+-------------+`, tw.Render())
+
+	// clearing SortBy and FilterBy restores original order and config
+	tw.FilterBy(nil)
+	tw.SortBy(nil)
+	assert.Equal(t, `+---+------+------+
+| # | COL1 | COL2 |
++---+------+------+
+| 3 | C    | C    |
+| 1 |      A      |
+| 2 | B    | B    |
++---+------+------+`, tw.Render())
+}
+
 func TestTable_sortRows_CustomLess(t *testing.T) {
 	t.Run("AllReturnValues", func(t *testing.T) {
 		table := Table{}
@@ -409,44 +449,4 @@ func TestTable_sortRows_WithoutName(t *testing.T) {
 
 	table.SortBy(nil)
 	assert.Equal(t, []int{0, 1, 2, 3}, table.getSortedRowIndices())
-}
-
-func TestTable_SortByWithRowConfig(t *testing.T) {
-	tw := NewWriter()
-	tw.AppendHeader(Row{"#", "Col1", "Col2"})
-	tw.AppendRow(Row{3, "C", "C"})
-	tw.AppendRow(Row{1, "A", "A"}, RowConfig{AutoMerge: true})
-	tw.AppendRow(Row{2, "B", "B"})
-	tw.SetStyle(StyleDefault)
-
-	// sorting moves row 1 to the top along with its AutoMerge config
-	tw.SortBy([]SortBy{{Number: 1, Mode: AscNumeric}})
-	assert.Equal(t, `+---+------+------+
-| # | COL1 | COL2 |
-+---+------+------+
-| 1 |      A      |
-| 2 | B    | B    |
-| 3 | C    | C    |
-+---+------+------+`, tw.Render())
-
-	// combining FilterBy and SortBy keeps RowConfig on the matching row
-	tw.FilterBy([]FilterBy{{Number: 1, Operator: LessThan, Value: 3}})
-	tw.SortBy([]SortBy{{Number: 1, Mode: DscNumeric}})
-	assert.Equal(t, `+---+------+------+
-| # | COL1 | COL2 |
-+---+------+------+
-| 2 | B    | B    |
-| 1 |      A      |
-+---+-------------+`, tw.Render())
-
-	// clearing SortBy and FilterBy restores original order and config
-	tw.FilterBy(nil)
-	tw.SortBy(nil)
-	assert.Equal(t, `+---+------+------+
-| # | COL1 | COL2 |
-+---+------+------+
-| 3 | C    | C    |
-| 1 |      A      |
-| 2 | B    | B    |
-+---+------+------+`, tw.Render())
 }
