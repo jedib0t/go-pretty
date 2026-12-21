@@ -246,6 +246,23 @@ func lessNumericVal(iNum float64, jNum float64, iVal string, jVal string, sb Sor
 	}
 }
 
+// compareIntegerText handles ties between equal-width decimal integers. Their
+// digits sort lexicographically, in reverse order for negative numbers.
+func compareIntegerText(a, b string) (int, bool) {
+	if len(a) == 0 || len(a) != len(b) {
+		return 0, false
+	}
+	if a[0] == '-' && b[0] == '-' {
+		a, b = b[1:], a[1:]
+	}
+	for i := 0; i < len(a); i++ {
+		if a[i] < '0' || a[i] > '9' || b[i] < '0' || b[i] > '9' {
+			return 0, false
+		}
+	}
+	return strings.Compare(a, b), true
+}
+
 // compareNumbers compares two numeric cells and returns -1, 0 or +1. A float64
 // holds only about 17 significant digits, so different values (like
 // 9007199254740992 and 9007199254740993) can parse to the same float64; such
@@ -258,6 +275,9 @@ func compareNumbers(iNum float64, jNum float64, iVal string, jVal string) int {
 		return 1
 	case math.IsInf(iNum, 0): // both are the same infinity
 		return 0
+	}
+	if cmp, ok := compareIntegerText(iVal, jVal); ok {
+		return cmp
 	}
 	return exactNumber(iVal, iNum).Cmp(exactNumber(jVal, jNum))
 }
