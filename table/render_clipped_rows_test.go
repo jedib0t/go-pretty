@@ -18,6 +18,39 @@ func newClippedRowsTable(rows []Row) Writer {
 	return tw
 }
 
+func TestTable_Render_ClippedWideCharacters(t *testing.T) {
+	render := func(widthMax int, colors text.Colors) string {
+		tw := NewWriter()
+		tw.SetStyle(StyleLight)
+		tw.Style().Size.WidthMax = widthMax
+		tw.SetColumnConfigs([]ColumnConfig{{Number: 2, Colors: colors}})
+		tw.AppendHeader(Row{"ID", "City"})
+		tw.AppendRow(Row{1, "東京都"})
+		tw.AppendRow(Row{2, "London"})
+		return tw.Render()
+	}
+
+	t.Run("marker stays aligned", func(t *testing.T) {
+		compareOutput(t, render(12, nil), `
+┌────┬──── ≈
+│ ID │ CIT ≈
+├────┼──── ≈
+│  1 │ 東  ≈
+│  2 │ Lon ≈
+└────┴──── ≈`)
+	})
+
+	t.Run("every width", func(t *testing.T) {
+		for widthMax := 3; widthMax <= 15; widthMax++ {
+			for _, colors := range []text.Colors{nil, {text.FgRed}} {
+				for _, line := range strings.Split(render(widthMax, colors), "\n") {
+					assert.Equal(t, widthMax, text.StringWidthWithoutEscSequences(line), "WidthMax=%d: %q", widthMax, line)
+				}
+			}
+		}
+	})
+}
+
 func TestTable_Render_SkipEmptyRowsWhenClipped(t *testing.T) {
 	t.Run("basic", func(t *testing.T) {
 		tw := newClippedRowsTable([]Row{{"1", "alpha beta gamma"}, {"2", "delta"}})
@@ -320,7 +353,7 @@ func TestTable_Render_SkipEmptyRowsWhenClipped(t *testing.T) {
 		compareOutput(t, tw.Render(), `+----+-- ~
 | ID | N ~
 +----+-- ~
-| 1  |  ~
+| 1  |   ~
 +----+-- ~`)
 	})
 }
