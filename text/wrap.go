@@ -215,9 +215,6 @@ func wrapHard(paragraph string, wrapLen int, out *strings.Builder) {
 	lineLen, lastSeenEscSeq := 0, ""
 	words := fieldsWithEscSeqs(paragraph)
 	for wordIdx, word := range words {
-		if openEscSeq := esp.ParseString(word); openEscSeq != "" {
-			lastSeenEscSeq = openEscSeq
-		}
 		if lineLen > 0 {
 			out.WriteRune(' ')
 			lineLen++
@@ -230,6 +227,8 @@ func wrapHard(paragraph string, wrapLen int, out *strings.Builder) {
 		} else { // word doesn't fit within the line; hard-wrap
 			appendWord(word, &lineLen, lastSeenEscSeq, wrapLen, out)
 		}
+		// what the word leaves in force is for the text after it
+		lastSeenEscSeq = esp.ParseString(word)
 
 		// end of line; but more words incoming
 		if lineLen >= wrapLen && wordIdx < len(words)-1 {
@@ -244,10 +243,6 @@ func wrapSoft(paragraph string, wrapLen int, out *strings.Builder) {
 	lineLen, lastSeenEscSeq := 0, ""
 	words := fieldsWithEscSeqs(paragraph)
 	for wordIdx, word := range words {
-		if openEscSeq := esp.ParseString(word); openEscSeq != "" {
-			lastSeenEscSeq = openEscSeq
-		}
-
 		spacing, spacingLen := wrapSoftSpacing(lineLen)
 		wordLen := StringWidthWithoutEscSequences(word)
 		if lineLen+spacingLen+wordLen <= wrapLen { // word fits within the line
@@ -257,6 +252,8 @@ func wrapSoft(paragraph string, wrapLen int, out *strings.Builder) {
 		} else { // word doesn't fit within the line
 			lineLen = wrapSoftLastWordInLine(wrapLen, lineLen, lastSeenEscSeq, wordLen, word, out)
 		}
+		// what the word leaves in force is for the text after it
+		lastSeenEscSeq = esp.ParseString(word)
 
 		// end of line; but more words incoming
 		if lineLen >= wrapLen && wordIdx < len(words)-1 {
