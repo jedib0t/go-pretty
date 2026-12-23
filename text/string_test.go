@@ -501,6 +501,39 @@ func TestStringWidthWithoutEscSequences(t *testing.T) {
 	assert.Equal(t, 10, StringWidthWithoutEscSequences("\x1b[33mGhost 生命\x1b[0m"))
 }
 
+func TestLongHyperlinkText(t *testing.T) {
+	for _, terminator := range []struct {
+		name, value string
+	}{
+		{"ST", "\x1b\\"},
+		{"BEL", "\a"},
+	} {
+		for _, length := range []int{100, escSeqMaxLength - 1, escSeqMaxLength, escSeqMaxLength + 1, escSeqMaxLength + 2, 3 * escSeqMaxLength} {
+			t.Run(fmt.Sprintf("%s/%d", terminator.name, length), func(t *testing.T) {
+				prefix := "\x1b]8;id=docs;https://example.com/"
+				start := prefix + strings.Repeat("x", length-len(prefix)-len(terminator.value)) + terminator.value
+				end := "\x1b]8;;" + terminator.value
+				link := start + "世界" + end
+
+				assert.Equal(t, 4, StringWidthWithoutEscSequences(link))
+				assert.Equal(t, 12, LongestLineLen("See "+link+" now\nnext"))
+				assert.Equal(t, "See 世界 now\nnext", StripEscape("See "+link+" now\nnext"))
+				assert.Equal(t, start+"世"+end, Trim(link, 2))
+			})
+		}
+	}
+}
+
+func TestLongHyperlinkInterrupted(t *testing.T) {
+	prefix := "\x1b]8;;"
+	// The ESC that starts a new sequence lands just beyond the buffer limit.
+	input := prefix + strings.Repeat("x", escSeqMaxLength-len(prefix)) + "\x1b[31mvisible"
+	assert.Equal(t, 7, StringWidthWithoutEscSequences(input))
+	assert.Equal(t, "visible", StripEscape(input))
+	es := EscSeqParser{}
+	assert.Equal(t, "\x1b[31m", es.ParseString(input))
+}
+
 func TestStringWidthWithoutEscSequences_LoneEscapeSequences(t *testing.T) {
 	// ESC sequences that are neither CSI nor OSI ("ESC 7" saves the cursor,
 	// "ESC c" resets the terminal, "ESC ( B" picks a charset) must not make
