@@ -516,37 +516,6 @@ func TestEscSeqParser_ConsumeMalformedSequence(t *testing.T) {
 	assert.Equal(t, "", es.ParseString(longSeq(escSeqMaxLength-4)))
 }
 
-func TestEscSeqParser_LongHyperlinkBuffer(t *testing.T) {
-	prefix := "\x1b]8;;https://example.com/"
-	input := []rune(prefix + strings.Repeat("x", escSeqMaxLength-len(prefix)))
-	// AppendRune replaces invalid runes with RuneError; compaction must keep
-	// the encoded rune even when it crosses the buffer limit.
-	input = append(input, -1)
-	input = append(input, []rune(strings.Repeat("x界", 3*escSeqMaxLength))...)
-	for _, skipParse := range []bool{false, true} {
-		es := EscSeqParser{skipParse: skipParse}
-		es.ParseString("\x1b[31m")
-		maxLength := 0
-		for _, char := range input {
-			if !es.ParseRune(char) {
-				t.Fatal("hyperlink URL was treated as visible text")
-			}
-			if len(es.escapeSeq) > maxLength {
-				maxLength = len(es.escapeSeq)
-			}
-		}
-		assert.True(t, es.InSequence())
-		assert.LessOrEqual(t, maxLength, escSeqMaxLength)
-		assert.True(t, es.ParseRune(EscapeStartRune))
-		assert.True(t, es.ParseRune(EscapeStopRuneOSI))
-		assert.False(t, es.InSequence())
-		assert.False(t, es.ParseRune('x'))
-		if !skipParse {
-			assert.Equal(t, []int{31}, es.Codes())
-		}
-	}
-}
-
 func TestEscSeqParser_ControlSequences(t *testing.T) {
 	// the Cursor type of this package emits CSI sequences that end in a byte
 	// other than "m"; they must end the sequence without changing the state in
@@ -603,6 +572,37 @@ func TestEscSeqParser_LoneEscapeSequences(t *testing.T) {
 			assert.Empty(t, es.Codes())
 			assert.False(t, es.IsOpen())
 		})
+	}
+}
+
+func TestEscSeqParser_LongHyperlinkBuffer(t *testing.T) {
+	prefix := "\x1b]8;;https://example.com/"
+	input := []rune(prefix + strings.Repeat("x", escSeqMaxLength-len(prefix)))
+	// AppendRune replaces invalid runes with RuneError; compaction must keep
+	// the encoded rune even when it crosses the buffer limit.
+	input = append(input, -1)
+	input = append(input, []rune(strings.Repeat("x界", 3*escSeqMaxLength))...)
+	for _, skipParse := range []bool{false, true} {
+		es := EscSeqParser{skipParse: skipParse}
+		es.ParseString("\x1b[31m")
+		maxLength := 0
+		for _, char := range input {
+			if !es.ParseRune(char) {
+				t.Fatal("hyperlink URL was treated as visible text")
+			}
+			if len(es.escapeSeq) > maxLength {
+				maxLength = len(es.escapeSeq)
+			}
+		}
+		assert.True(t, es.InSequence())
+		assert.LessOrEqual(t, maxLength, escSeqMaxLength)
+		assert.True(t, es.ParseRune(EscapeStartRune))
+		assert.True(t, es.ParseRune(EscapeStopRuneOSI))
+		assert.False(t, es.InSequence())
+		assert.False(t, es.ParseRune('x'))
+		if !skipParse {
+			assert.Equal(t, []int{31}, es.Codes())
+		}
 	}
 }
 

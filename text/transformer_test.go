@@ -1,6 +1,7 @@
 package text
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"reflect"
@@ -310,8 +311,6 @@ func TestNewUnixTimeTransformer(t *testing.T) {
 	assert.Equal(t, expected, transformer(inUnixTime*1000000), "microseconds")
 	assert.Equal(t, expected, transformer(inUnixTime*1000000000), "nanoseconds")
 
-	assert.Equal(t, "0.123456", transformer(float32(0.123456)))
-
 	// timestamps before the epoch, in every unit
 	transformer = NewUnixTimeTransformer(time.RFC3339, time.UTC)
 	inUnixTime = time.Date(1955, time.February, 24, 10, 30, 0, 0, time.UTC).Unix()
@@ -331,6 +330,76 @@ func TestNewUnixTimeTransformer(t *testing.T) {
 	// the epoch is a time that was never set
 	assert.Equal(t, "", transformer(int64(0)))
 	assert.Equal(t, "", transformer("0"))
+}
+
+func TestNewUnixTimeTransformer_Types(t *testing.T) {
+	transformer := NewUnixTimeTransformer(time.RFC3339Nano, time.UTC)
+	for _, test := range []struct {
+		val      interface{}
+		expected string
+	}{
+		// integers
+		{int(1289592855), "2010-11-12T20:14:15Z"},
+		{int(-1289592855), "1929-02-19T03:45:45Z"},
+		{int8(-5), "1969-12-31T23:59:55Z"},
+		{int16(-5), "1969-12-31T23:59:55Z"},
+		{int32(1289592855), "2010-11-12T20:14:15Z"},
+		{int64(1289592855123), "2010-11-12T20:14:15.123Z"},
+		{uint(1289592855), "2010-11-12T20:14:15Z"},
+		{uint8(5), "1970-01-01T00:00:05Z"},
+		{uint16(5), "1970-01-01T00:00:05Z"},
+		{uint32(4294967295), "2106-02-07T06:28:15Z"},
+		{uint64(1289592855123456789), "2010-11-12T20:14:15.123456789Z"},
+		{uint64(math.MaxInt64), "2262-04-11T23:47:16.854775807Z"},
+		{uint64(math.MaxInt64) + 1, "9223372036854775808"},
+		{uint64(math.MaxUint64), "18446744073709551615"},
+		{int(0), ""},
+
+		// floats, in every unit
+		{float32(0.5), "1970-01-01T00:00:00.5Z"},
+		{float32(-0.5), "1969-12-31T23:59:59.5Z"},
+		{float32(16777216), "1970-07-14T04:20:16Z"},
+		{float64(1289592855), "2010-11-12T20:14:15Z"},
+		{1289592855.25, "2010-11-12T20:14:15.25Z"},
+		{1289592855.1, "2010-11-12T20:14:15.1Z"},
+		{-1289592855.25, "1929-02-19T03:45:44.75Z"},
+		{1289592855123.5, "2010-11-12T20:14:15.1235Z"},
+		{1289592855123456.0, "2010-11-12T20:14:15.123456Z"},
+		{1289592855123456768.0, "2010-11-12T20:14:15.1234568Z"},
+		{float64(0), ""},
+		{1e300, "1e+300"},
+		{math.NaN(), "NaN"},
+		{math.Inf(1), "+Inf"},
+		{math.Inf(-1), "-Inf"},
+
+		// json.Number
+		{json.Number("1289592855"), "2010-11-12T20:14:15Z"},
+		{json.Number("-1289592855.25"), "1929-02-19T03:45:44.75Z"},
+		{json.Number("1.28959285525e9"), "2010-11-12T20:14:15.25Z"},
+		{json.Number("1E400"), "1E400"},
+		{json.Number(""), ""},
+
+		// strings
+		{"1289592855.25", "2010-11-12T20:14:15.25Z"},
+		{"-0.5", "1969-12-31T23:59:59.5Z"},
+		{"1289592855.1234567899", "2010-11-12T20:14:15.123456789Z"},
+		{"1289592855123456789.5", "2010-11-12T20:14:15.123456789Z"},
+		{"9223372036854775808", "9223372036854775808"},
+		{"1289592855.", "1289592855."},
+		{"1289592855.-5", "1289592855.-5"},
+		{".5", ".5"},
+		{"1.2.3", "1.2.3"},
+		{"NaN", "NaN"},
+		{"", ""},
+
+		// anything else
+		{true, "true"},
+		{nil, "<nil>"},
+	} {
+		t.Run(fmt.Sprintf("%T/%v", test.val, test.val), func(t *testing.T) {
+			assert.Equal(t, test.expected, transformer(test.val))
+		})
+	}
 }
 
 func TestNewUnixTimeTransformerSubseconds(t *testing.T) {

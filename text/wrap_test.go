@@ -21,7 +21,7 @@ var (
 
 	// colored text with wide characters
 	textWideColored     = "\x1b[22mabcd甲乙丙丁abcd\x1b[0m"
-	expectedWideColored = "\x1b[22mabcd甲乙丙\x1b[0m\n\u001B[22m丁abcd\u001B[0m"
+	expectedWideColored = "\x1b[22mabcd甲乙丙\n丁abcd\x1b[0m"
 )
 
 // TestWrap_ColorChanges ensures that a new line restarts the colors that a
@@ -49,6 +49,16 @@ func TestWrap_ColorChanges(t *testing.T) {
 			// a reset without a parameter is a reset
 			assert.Equal(t, "jkl", lastLine("\x1b[31mabc\x1b[m def ghi jkl"))
 		})
+	}
+}
+
+func TestWrap_CombinedAttributes(t *testing.T) {
+	// a word that is broken keeps all the attributes on every line, and not
+	// just the last one that was set
+	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft, WrapText} {
+		assert.Equal(t, "\x1b[31m\x1b[1mab\x1b[0m\n\x1b[1;31mcd\x1b[0m", wrap("\x1b[31m\x1b[1mabcd\x1b[0m", 2))
+		assert.Equal(t, "\x1b[31ma\x1b[1mb\x1b[0m\n\x1b[1;31mc\x1b[22md\x1b[0m\n\x1b[31mef\x1b[0m",
+			wrap("\x1b[31ma\x1b[1mbc\x1b[22mdef\x1b[0m", 2))
 	}
 }
 

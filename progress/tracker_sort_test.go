@@ -154,3 +154,24 @@ func TestSortByIndex(t *testing.T) {
 		assert.Equal(t, "Layer 1", trackers[2].Message)
 	})
 }
+
+func TestSortByMessage_SameMessage(t *testing.T) {
+	var trackers, first, second []*Tracker
+	for i := 0; i < 12; i++ {
+		a := &Tracker{Message: "a"}
+		b := &Tracker{Message: "b"}
+		trackers = append(trackers, b, a)
+		first = append(first, a)
+		second = append(second, b)
+	}
+	check := func(want []*Tracker) {
+		for i := range want {
+			assert.Same(t, want[i], trackers[i])
+		}
+	}
+
+	SortByMessage.Sort(trackers)
+	check(append(append([]*Tracker{}, first...), second...))
+	SortByMessageDsc.Sort(trackers)
+	check(append(append([]*Tracker{}, second...), first...))
+}
