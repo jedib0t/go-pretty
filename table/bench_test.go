@@ -34,6 +34,17 @@ func benchGenerateTableSmall() Writer {
 	return tw
 }
 
+func BenchmarkTable_Filter_InvalidRegex(b *testing.B) {
+	tw := benchGenerateTable(1000, 3)
+	tw.FilterBy([]FilterBy{{Number: 1, Operator: RegexMatch, Value: "["}})
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		benchResultStr = tw.Render()
+	}
+}
+
 func BenchmarkTable_Filter_RegexMatch(b *testing.B) {
 	tw := benchGenerateTable(1000, 3)
 	tw.FilterBy([]FilterBy{

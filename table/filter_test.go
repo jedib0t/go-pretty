@@ -59,6 +59,22 @@ func TestTable_FilterFloat32(t *testing.T) {
 	}
 }
 
+func TestTable_FilterInvalidRegexLiteral(t *testing.T) {
+	for _, tc := range []struct {
+		op   FilterOperator
+		want []Row
+	}{
+		{RegexMatch, []Row{{"A["}, {"a["}}},
+		{RegexNotMatch, []Row{{"other"}}},
+	} {
+		table := Table{}
+		table.AppendRows([]Row{{"A["}, {"other"}, {"a["}})
+		table.FilterBy([]FilterBy{{Number: 1, Operator: tc.op, Value: "a[", IgnoreCase: true}})
+		table.initForRenderRows()
+		assert.Equal(t, tc.want, table.rowsRawFiltered)
+	}
+}
+
 func TestTable_FilterNumericCompatibility(t *testing.T) {
 	for _, test := range []struct {
 		name  string
