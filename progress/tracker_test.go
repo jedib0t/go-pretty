@@ -38,6 +38,15 @@ func TestTracker_ETA(t *testing.T) {
 		assert.Equal(t, time.Duration(0), tracker.ETA())
 	})
 
+	t.Run("finished before expected duration", func(t *testing.T) {
+		tracker := Tracker{Total: 2, ExpectedDuration: time.Hour}
+		tracker.Increment(1)
+		assert.Positive(t, tracker.ETA())
+
+		tracker.Increment(1)
+		assert.Equal(t, time.Duration(0), tracker.ETA())
+	})
+
 	t.Run("fractional percent", func(t *testing.T) {
 		// at a steady rate of 1 unit per second, the ETA is the number of units
 		// that are left, in seconds; the percentage done must not be truncated
