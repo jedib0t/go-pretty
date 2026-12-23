@@ -38,6 +38,15 @@ func TestTracker_ETA(t *testing.T) {
 		assert.Equal(t, time.Duration(0), tracker.ETA())
 	})
 
+	t.Run("finished before expected duration", func(t *testing.T) {
+		tracker := Tracker{Total: 2, ExpectedDuration: time.Hour}
+		tracker.Increment(1)
+		assert.Positive(t, tracker.ETA())
+
+		tracker.Increment(1)
+		assert.Equal(t, time.Duration(0), tracker.ETA())
+	})
+
 	t.Run("fractional percent", func(t *testing.T) {
 		// at a steady rate of 1 unit per second, the ETA is the number of units
 		// that are left, in seconds; the percentage done must not be truncated
@@ -311,6 +320,19 @@ func TestTracker_UpdateTotal(t *testing.T) {
 	// the same total again leaves it done
 	tracker.UpdateTotal(100)
 	assert.True(t, tracker.IsDone())
+
+	// lowering the total to the value already reached completes the tracker
+	tracker2 := Tracker{Total: 100}
+	tracker2.SetValue(50)
+	assert.False(t, tracker2.IsDone())
+	tracker2.UpdateTotal(50)
+	assert.True(t, tracker2.IsDone())
+
+	// ... unless auto-stop is disabled
+	tracker3 := Tracker{Total: 100, AutoStopDisabled: true}
+	tracker3.SetValue(50)
+	tracker3.UpdateTotal(50)
+	assert.False(t, tracker3.IsDone())
 }
 
 func TestTracker_Value(t *testing.T) {

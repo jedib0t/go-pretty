@@ -107,6 +107,22 @@ func TestSortByIndex(t *testing.T) {
 		assert.Equal(t, "Layer 2", trackers[2].Message)
 	})
 
+	t.Run("deferred trackers", func(t *testing.T) {
+		var trackers, first, second []*Tracker
+		for i := 0; i < 12; i++ {
+			a := &Tracker{Index: 1, DeferStart: true}
+			b := &Tracker{Index: 2, DeferStart: true}
+			trackers = append(trackers, b, a)
+			first = append(first, a)
+			second = append(second, b)
+		}
+
+		SortByIndex.Sort(trackers)
+		for i, want := range append(first, second...) {
+			assert.Same(t, want, trackers[i])
+		}
+	})
+
 	t.Run("descending order", func(t *testing.T) {
 		trackers := []*Tracker{
 			{Message: "Layer 1", Total: 1000, Index: 1, timeStart: now.Add(time.Second * 1)},
