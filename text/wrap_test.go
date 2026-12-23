@@ -96,6 +96,22 @@ func TestWrap_EscapePayloadWhitespace(t *testing.T) {
 	}
 }
 
+func TestWrap_EscSeqReset(t *testing.T) {
+	// a reset is final: the lines that follow must not bring the color back
+	str := "\x1b[31mred text\x1b[0m and plain text"
+	assert.Equal(t, "\x1b[31mred text\x1b[0m\nand plai\nn text", WrapHard(str, 8))
+	assert.Equal(t, "\x1b[31mred text\x1b[0m\nand     \nplain   \ntext", WrapSoft(str, 8))
+	assert.Equal(t, "\x1b[31mred text\x1b[0m\nand plai\nn text", WrapText(str, 8))
+
+	// in the middle of a word that is broken
+	assert.Equal(t, "\x1b[31ma b\x1b[0m\n\x1b[31mc\x1b[0mde\nf", WrapHard("\x1b[31ma bc\x1b[0mdef", 3))
+
+	// and a color applies only from where it starts
+	assert.Equal(t, "ab\nc\x1b[31md\x1b[0m", WrapHard("abc\x1b[31md\x1b[0m", 2))
+	assert.Equal(t, "ab\nc\x1b[31md\x1b[0m\n\x1b[31mef\x1b[0m", WrapHard("abc\x1b[31mdef\x1b[0m", 2))
+	assert.Equal(t, "ab\nc\x1b[31md\x1b[0m\n\x1b[31me\x1b[0m", WrapHard("abc\x1b[31mde", 2))
+}
+
 func TestWrap_EscSeqsBetweenSpaces(t *testing.T) {
 	// escape sequences with whitespace around them have no width, and must
 	// not leave the wrapped text with spaces (or lines) that the same text
