@@ -1588,6 +1588,33 @@ func TestTable_Render_RowPainter(t *testing.T) {
 	})
 }
 
+func TestTable_Render_RowPainter_Filtered(t *testing.T) {
+	tw := NewWriter()
+	tw.AppendHeader(testHeader)
+	tw.AppendRows(testRows)
+	tw.FilterBy([]FilterBy{{Name: "First Name", Operator: NotEqual, Value: "Arya"}})
+
+	attrs := make(map[string]RowAttributes)
+	tw.SetRowPainter(func(row Row, attr RowAttributes) text.Colors {
+		attrs[row[1].(string)] = attr
+		return nil
+	})
+
+	tw.Render()
+	assert.Equal(t, map[string]RowAttributes{
+		"Jon":    {Number: 2, NumberSorted: 1},
+		"Tyrion": {Number: 3, NumberSorted: 2},
+	}, attrs)
+
+	attrs = make(map[string]RowAttributes)
+	tw.SortBy([]SortBy{{Name: "First Name", Mode: Dsc}})
+	tw.Render()
+	assert.Equal(t, map[string]RowAttributes{
+		"Jon":    {Number: 2, NumberSorted: 2},
+		"Tyrion": {Number: 3, NumberSorted: 1},
+	}, attrs)
+}
+
 func TestTable_Render_RowPainter_NoSorting(t *testing.T) {
 	tw := NewWriter()
 	tw.AppendHeader(Row{"#", "FIRST NAME", "LAST NAME", "SALARY"})
