@@ -52,6 +52,16 @@ func TestWrap_ColorChanges(t *testing.T) {
 	}
 }
 
+func TestWrap_CombinedAttributes(t *testing.T) {
+	// a word that is broken keeps all the attributes on every line, and not
+	// just the last one that was set
+	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft, WrapText} {
+		assert.Equal(t, "\x1b[31m\x1b[1mab\x1b[0m\n\x1b[1;31mcd\x1b[0m", wrap("\x1b[31m\x1b[1mabcd\x1b[0m", 2))
+		assert.Equal(t, "\x1b[31ma\x1b[1mb\x1b[0m\n\x1b[1;31mc\x1b[22md\x1b[0m\n\x1b[31mef\x1b[0m",
+			wrap("\x1b[31ma\x1b[1mbc\x1b[22mdef\x1b[0m", 2))
+	}
+}
+
 // TestWrap_ControlSequences ensures that the sequences that move the cursor or
 // erase text are seen as escape sequences, like the ones that set colors, and
 // that only the latter are restarted on a new line.
@@ -93,16 +103,6 @@ func TestWrap_EscapePayloadWhitespace(t *testing.T) {
 				})
 			}
 		}
-	}
-}
-
-func TestWrap_CombinedAttributes(t *testing.T) {
-	// a word that is broken keeps all the attributes on every line, and not
-	// just the last one that was set
-	for _, wrap := range []func(string, int) string{WrapHard, WrapSoft, WrapText} {
-		assert.Equal(t, "\x1b[31m\x1b[1mab\x1b[0m\n\x1b[1;31mcd\x1b[0m", wrap("\x1b[31m\x1b[1mabcd\x1b[0m", 2))
-		assert.Equal(t, "\x1b[31ma\x1b[1mb\x1b[0m\n\x1b[1;31mc\x1b[22md\x1b[0m\n\x1b[31mef\x1b[0m",
-			wrap("\x1b[31ma\x1b[1mbc\x1b[22mdef\x1b[0m", 2))
 	}
 }
 
