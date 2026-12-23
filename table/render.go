@@ -237,7 +237,9 @@ func (t *Table) renderLineMergeOutputs(out *strings.Builder, outLine *strings.Bu
 	if text.StringWidthWithoutEscSequences(outLineStr) > t.style.Size.WidthMax {
 		trimLength := t.style.Size.WidthMax - text.StringWidthWithoutEscSequences(t.style.Box.UnfinishedRow)
 		if trimLength > 0 {
-			out.WriteString(text.Trim(outLineStr, trimLength))
+			// a wide character that does not fit leaves a column unused; fill it to
+			// keep the unfinished row marker aligned with the other lines
+			out.WriteString(text.Pad(text.Trim(outLineStr, trimLength), trimLength, ' '))
 			out.WriteString(t.style.Box.UnfinishedRow)
 		}
 	} else {

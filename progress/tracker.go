@@ -225,13 +225,17 @@ func (t *Tracker) UpdateMessage(msg string) {
 	t.mutex.Unlock()
 }
 
-// UpdateTotal updates the total value.
+// UpdateTotal updates the total value, and marks the tracker as done if the
+// value has already reached the new total (unless AutoStopDisabled is set).
 func (t *Tracker) UpdateTotal(total int64) {
 	t.mutex.Lock()
 	if total > t.Total {
 		t.done = false
 	}
 	t.Total = total
+	if !t.done && !t.AutoStopDisabled && t.Total > 0 && t.value >= t.Total {
+		t.stop()
+	}
 	t.mutex.Unlock()
 }
 

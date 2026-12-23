@@ -320,6 +320,19 @@ func TestTracker_UpdateTotal(t *testing.T) {
 	// the same total again leaves it done
 	tracker.UpdateTotal(100)
 	assert.True(t, tracker.IsDone())
+
+	// lowering the total to the value already reached completes the tracker
+	tracker2 := Tracker{Total: 100}
+	tracker2.SetValue(50)
+	assert.False(t, tracker2.IsDone())
+	tracker2.UpdateTotal(50)
+	assert.True(t, tracker2.IsDone())
+
+	// ... unless auto-stop is disabled
+	tracker3 := Tracker{Total: 100, AutoStopDisabled: true}
+	tracker3.SetValue(50)
+	tracker3.UpdateTotal(50)
+	assert.False(t, tracker3.IsDone())
 }
 
 func TestTracker_Value(t *testing.T) {
