@@ -9,6 +9,27 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func Test_compareNumbers_IntegerTies(t *testing.T) {
+	for _, pair := range [][2]string{
+		{"1700000000000000000", "1700000000000000001"},
+		{"-9007199254740993", "-9007199254740992"},
+		{"18446744073709551615", "18446744073709551616"},
+		{"0999999999999999999", "1000000000000000000"},
+		{"999999999999999999", "1000000000000000000"},
+		{"-0", "00"},
+		{"1e1", "010"},
+		{"9007199254740992.0", "009007199254740993"},
+	} {
+		a, b := pair[0], pair[1]
+		x, _ := parseNumber(a)
+		y, _ := parseNumber(b)
+		assert.Equal(t, x, y, "expected a float64 tie for %q and %q", a, b)
+		want := exactNumber(a, x).Cmp(exactNumber(b, y))
+		assert.Equal(t, want, compareNumbers(x, y, a, b), "%q vs %q", a, b)
+		assert.Equal(t, -want, compareNumbers(y, x, b, a), "%q vs %q", b, a)
+	}
+}
+
 func Test_exactNumber(t *testing.T) {
 	assert.Equal(t, "9007199254740993", exactNumber("9007199254740993", 9007199254740992).RatString())
 	assert.Equal(t, "1/10", exactNumber("0.1", 0.1).RatString())
