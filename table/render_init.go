@@ -460,16 +460,11 @@ func (t *Table) initForRenderRowPainterColors(keptIndices []int) {
 	// rowsColors will be indexed by the final position in t.rows
 	t.rowsColors = make([]text.Colors, len(t.rows))
 
-	// For each final position, find the row index in t.rowsRawFiltered (which is already filtered)
+	// Map each rendered position back to its index in t.rowsRawFiltered.
 	for finalPos := range t.rows {
-		var rowIdx int
-
+		rowIdx := finalPos
 		if len(t.sortedRowIndices) > 0 {
-			// Rows were sorted: finalPos -> sortedRowIndices[finalPos] -> rowIdx in t.rowsRawFiltered
 			rowIdx = t.sortedRowIndices[finalPos]
-		} else {
-			// No sorting: finalPos -> rowIdx in t.rowsRawFiltered
-			rowIdx = finalPos
 		}
 
 		if rowIdx >= 0 && rowIdx < len(t.rowsRawFiltered) {
