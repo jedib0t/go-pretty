@@ -106,3 +106,28 @@ func BenchmarkTable_RenderMarkdown(b *testing.B) {
 		benchResultStr = benchGenerateTableSmall().RenderMarkdown()
 	}
 }
+
+func BenchmarkTable_SortNumeric(b *testing.B) {
+	for _, test := range []struct {
+		name string
+		base int64
+	}{
+		{"SmallIntegers", 0},
+		{"UnixNano", 1700000000000000000},
+	} {
+		b.Run(test.name, func(b *testing.B) {
+			tw := NewWriter()
+			// Visit all 1000 consecutive values in the same unsorted order.
+			for i := 0; i < 1000; i++ {
+				tw.AppendRow(Row{test.base + int64(i*37%1000)})
+			}
+			tw.SortBy([]SortBy{{Number: 1, Mode: AscNumeric}})
+
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				benchResultStr = tw.RenderCSV()
+			}
+		})
+	}
+}

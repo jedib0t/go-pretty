@@ -312,7 +312,7 @@ func (t *Table) initForRenderPaddedColumns() {
 
 func (t *Table) initForRenderRows() {
 	// filter the rows as requested (before stringification and sorting)
-	t.initForRenderFilterRows()
+	keptIndices := t.initForRenderFilterRows()
 
 	// auto-index: calc the index column's max length
 	t.autoIndexVIndexMaxLength = len(fmt.Sprint(len(t.rowsRawFiltered)))
@@ -332,7 +332,7 @@ func (t *Table) initForRenderRows() {
 	t.initForRenderSortRows()
 
 	// find the row colors (if any)
-	t.initForRenderRowPainterColors()
+	t.initForRenderRowPainterColors(keptIndices)
 
 	// suppress columns without any content
 	t.initForRenderSuppressColumns()
@@ -341,13 +341,14 @@ func (t *Table) initForRenderRows() {
 	t.initForRenderHideColumns()
 }
 
-// initForRenderFilterRows filters the raw rows by removing non-matching rows from t.rowsRawFiltered.
-func (t *Table) initForRenderFilterRows() {
+// initForRenderFilterRows filters t.rowsRawFiltered and returns the original
+// indices of the remaining rows, or nil if no filter was applied.
+func (t *Table) initForRenderFilterRows() []int {
 	t.initForRenderResetFilteredState()
 
 	if len(t.filterBy) == 0 {
 		// No filters, nothing to do
-		return
+		return nil
 	}
 
 	// Calculate numColumns from raw rows/headers for filter parsing
@@ -355,7 +356,7 @@ func (t *Table) initForRenderFilterRows() {
 	parsedFilterBy := t.parseFilterBy(t.filterBy)
 	if len(parsedFilterBy) == 0 {
 		// No valid filters, nothing to do
-		return
+		return nil
 	}
 
 	// Filter rows in place and track which original rows were kept
@@ -370,6 +371,7 @@ func (t *Table) initForRenderFilterRows() {
 	t.rowsRawFiltered = filteredRows
 
 	t.initForRenderRemapFilteredMetadata(keptIndices)
+	return keptIndices
 }
 
 func (t *Table) initForRenderResetFilteredState() {
@@ -449,7 +451,7 @@ func (t *Table) initForRenderRowsStringify(rows []Row, hint renderHint) []rowStr
 	return rowsStr
 }
 
-func (t *Table) initForRenderRowPainterColors() {
+func (t *Table) initForRenderRowPainterColors(keptIndices []int) {
 	if !t.hasRowPainter() {
 		return
 	}
@@ -458,16 +460,11 @@ func (t *Table) initForRenderRowPainterColors() {
 	// rowsColors will be indexed by the final position in t.rows
 	t.rowsColors = make([]text.Colors, len(t.rows))
 
-	// For each final position, find the row index in t.rowsRawFiltered (which is already filtered)
+	// Map each rendered position back to its index in t.rowsRawFiltered.
 	for finalPos := range t.rows {
-		var rowIdx int
-
+		rowIdx := finalPos
 		if len(t.sortedRowIndices) > 0 {
-			// Rows were sorted: finalPos -> sortedRowIndices[finalPos] -> rowIdx in t.rowsRawFiltered
 			rowIdx = t.sortedRowIndices[finalPos]
-		} else {
-			// No sorting: finalPos -> rowIdx in t.rowsRawFiltered
-			rowIdx = finalPos
 		}
 
 		if rowIdx >= 0 && rowIdx < len(t.rowsRawFiltered) {
@@ -475,8 +472,12 @@ func (t *Table) initForRenderRowPainterColors() {
 			if t.rowPainter != nil {
 				t.rowsColors[finalPos] = t.rowPainter(row)
 			} else if t.rowPainterWithAttributes != nil {
+				origIdx := rowIdx
+				if keptIndices != nil {
+					origIdx = keptIndices[rowIdx]
+				}
 				t.rowsColors[finalPos] = t.rowPainterWithAttributes(row, RowAttributes{
-					Number:       rowIdx + 1,
+					Number:       origIdx + 1,
 					NumberSorted: finalPos + 1,
 				})
 			}

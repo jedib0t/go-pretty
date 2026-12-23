@@ -53,14 +53,14 @@ type Tracker struct {
 }
 
 // ETA returns the expected time of "arrival" or completion of this tracker. It
-// is an estimate and is not guaranteed. It is zero when there is nothing to
-// estimate from (not started, no progress yet, or an unknown Total), or when
-// the estimate is too long to fit in a time.Duration.
+// is an estimate and is not guaranteed. It is zero once the tracker is done,
+// when there is nothing to estimate from (not started, no progress yet, or
+// an unknown Total), or when the estimate is too long to fit in a time.Duration.
 func (t *Tracker) ETA() time.Duration {
 	t.mutex.RLock()
 	defer t.mutex.RUnlock()
 
-	if t.timeStart.IsZero() {
+	if t.done || t.timeStart.IsZero() {
 		return time.Duration(0)
 	}
 
@@ -225,13 +225,17 @@ func (t *Tracker) UpdateMessage(msg string) {
 	t.mutex.Unlock()
 }
 
-// UpdateTotal updates the total value.
+// UpdateTotal updates the total value, and marks the tracker as done if the
+// value has already reached the new total (unless AutoStopDisabled is set).
 func (t *Tracker) UpdateTotal(total int64) {
 	t.mutex.Lock()
 	if total > t.Total {
 		t.done = false
 	}
 	t.Total = total
+	if !t.done && !t.AutoStopDisabled && t.Total > 0 && t.value >= t.Total {
+		t.stop()
+	}
 	t.mutex.Unlock()
 }
 
