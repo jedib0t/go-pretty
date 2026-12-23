@@ -245,16 +245,13 @@ func (t *Table) compareEndsWith(cellValue string, filterValue interface{}, ignor
 }
 
 func (t *Table) compareRegexMatch(cellValue string, filter FilterBy) bool {
-	pattern := filter.compiledRegex
-	if pattern == nil {
-		pattern = compileFilterRegex(filter)
-	}
-	if pattern == nil {
-		// If regex compilation fails, fall back to simple string matching
+	// parseFilterBy already tried to compile the pattern. A nil result
+	// means the pattern is invalid, so compare it literally for every row.
+	if filter.compiledRegex == nil {
 		return t.compareEqual(cellValue, filter.Value, filter.IgnoreCase)
 	}
 
-	return pattern.MatchString(cellValue)
+	return filter.compiledRegex.MatchString(cellValue)
 }
 
 // compileFilterRegex compiles the pattern for a RegexMatch/RegexNotMatch
