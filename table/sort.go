@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/jedib0t/go-pretty/v6/text"
 )
 
 // SortBy defines What to sort (Column Name or Number), and How to sort (Mode).
@@ -152,6 +154,15 @@ func less(iVal string, jVal string, sb SortBy) (bool, bool) {
 	// if the values are equal, return fast to continue to next column
 	if iVal == jVal {
 		return true, false
+	}
+
+	if sb.Mode != Asc && sb.Mode != Dsc {
+		if strings.ContainsRune(iVal, text.EscapeStartRune) {
+			iVal = text.StripEscape(iVal)
+		}
+		if strings.ContainsRune(jVal, text.EscapeStartRune) {
+			jVal = text.StripEscape(jVal)
+		}
 	}
 
 	// otherwise, use the default sorting logic defined by Mode and IgnoreCase
