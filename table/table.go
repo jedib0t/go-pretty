@@ -173,12 +173,9 @@ func (t *Table) AppendRows(rows []Row, config ...RowConfig) {
 // separator.
 //
 // ******************************************************************************
-// Please note the following caveats:
-//  1. SetPageSize(): this may end up creating consecutive separator rows near
-//     the end of a page or at the beginning of a page
-//  2. SortBy(): since SortBy could inherently alter the ordering of rows, the
-//     separators may not appear after the row it was originally intended to
-//     follow
+// Please note the following caveat for SortBy(): since SortBy could inherently
+// alter the ordering of rows, the separators may not appear after the row it was
+// originally intended to follow
 //
 // ******************************************************************************
 func (t *Table) AppendSeparator() {
@@ -930,17 +927,13 @@ func (t *Table) shouldMergeCellsVerticallyAbove(colIdx int, hint renderHint) boo
 	return false
 }
 
-func (t *Table) shouldSeparateRows(rowIdx int, numRows int) bool {
+func (t *Table) shouldSeparateRows(rowIdx int, numRows int, hint renderHint) bool {
 	// not asked to separate rows and no manually added separator
 	if !t.style.Options.SeparateRows && !t.separators[rowIdx] {
 		return false
 	}
 
-	pageSize := numRows
-	if t.pager.size > 0 {
-		pageSize = t.pager.size
-	}
-	if rowIdx%pageSize == pageSize-1 { // last row of page
+	if hint.isRegularRow() && t.pager.size > 0 && (t.firstRowOfPage || t.pendingPageBreak) { // last row of page
 		return false
 	}
 	if rowIdx == numRows-1 { // last row of table
