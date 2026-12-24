@@ -1395,3 +1395,34 @@ func TestProgress_RenderWithSortByIndex_OutOfOrderCompletion(t *testing.T) {
 
 	showOutputOnFailure(t, out)
 }
+
+func TestProgress_OverallTracker_TrackerPastTotal(t *testing.T) {
+	// a tracker past its total still counts as one full share of overall
+	// progress, so two trackers at 150/100 and 0/100 are 50% overall, not 75%
+	pw := Progress{}
+	pw.initForRender()
+
+	over := &Tracker{Total: 100, AutoStopDisabled: true}
+	idle := &Tracker{Total: 100}
+	pw.AppendTracker(over)
+	pw.AppendTracker(idle)
+	over.Increment(150)
+
+	pw.extractDoneAndActiveTrackers()
+	assert.InEpsilon(t, 50.0, pw.overallTracker.PercentDone(), 0.0001)
+	assert.Equal(t, int64(overallTrackerUnits), over.overallProgress())
+	assert.Equal(t, int64(0), idle.overallProgress())
+
+	half := pw.generateTrackerStr(pw.overallTracker, 10, renderHint{isOverallTracker: true})
+	assert.Equal(t, pw.generateTrackerStrDeterminate(50, 100, 10), half)
+	assert.Equal(t, "[#####.....]", half)
+
+	// 300/100 and 0/100 must stay at 50% as well, rather than filling the bar
+	over.Increment(150)
+	pw.extractDoneAndActiveTrackers()
+	assert.InEpsilon(t, 50.0, pw.overallTracker.PercentDone(), 0.0001)
+	assert.Equal(t, int64(overallTrackerUnits), over.overallProgress())
+
+	half = pw.generateTrackerStr(pw.overallTracker, 10, renderHint{isOverallTracker: true})
+	assert.Equal(t, "[#####.....]", half)
+}

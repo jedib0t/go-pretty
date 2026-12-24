@@ -268,7 +268,7 @@ func (t *Tracker) message() string {
 
 // overallProgress returns the share of overallTrackerUnits that is done.
 func (t *Tracker) overallProgress() int64 {
-	return int64(t.PercentDone() * overallTrackerUnits / 100)
+	return int64(math.Min(t.PercentDone(), 100) * overallTrackerUnits / 100)
 }
 
 func (t *Tracker) start() {

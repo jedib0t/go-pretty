@@ -236,6 +236,39 @@ func TestTracker_PercentDone(t *testing.T) {
 	}
 }
 
+func TestTracker_overallProgress(t *testing.T) {
+	tracker := Tracker{Total: 100}
+	assert.Equal(t, int64(0), tracker.overallProgress())
+
+	tracker.Increment(50)
+	assert.Equal(t, int64(overallTrackerUnits/2), tracker.overallProgress())
+
+	tracker.Increment(50)
+	assert.Equal(t, int64(overallTrackerUnits), tracker.overallProgress())
+
+	// AutoStopDisabled lets the value pass the total; overall progress still
+	// counts the tracker as one full share
+	over := Tracker{Total: 100, AutoStopDisabled: true}
+	over.Increment(150)
+	assert.Equal(t, 150.0, over.PercentDone())
+	assert.Equal(t, int64(overallTrackerUnits), over.overallProgress())
+	over.Increment(150)
+	assert.Equal(t, 300.0, over.PercentDone())
+	assert.Equal(t, int64(overallTrackerUnits), over.overallProgress())
+
+	// indeterminate trackers (unknown total) contribute nothing
+	indeterminate := Tracker{}
+	indeterminate.Increment(10)
+	assert.Equal(t, 0.0, indeterminate.PercentDone())
+	assert.Equal(t, int64(0), indeterminate.overallProgress())
+
+	// a negative value stays negative; only the upper bound is capped
+	negative := Tracker{Total: 100, AutoStopDisabled: true}
+	negative.Increment(-25)
+	assert.Equal(t, -25.0, negative.PercentDone())
+	assert.Equal(t, int64(-overallTrackerUnits/4), negative.overallProgress())
+}
+
 func TestTracker_Reset(t *testing.T) {
 	tracker := Tracker{Total: 100}
 	assert.False(t, tracker.done)
