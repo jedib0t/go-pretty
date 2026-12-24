@@ -377,7 +377,7 @@ func (t *Table) renderRows(out *strings.Builder, rows []rowStr, hint renderHint)
 		hint.rowGroupSize = groupEnd - rowIdx
 		t.renderRow(out, row, hint)
 
-		if t.shouldSeparateRows(rowIdx, len(rows)) {
+		if t.shouldSeparateRows(rowIdx, len(rows), hint) {
 			hintSep := hint
 			hintSep.isFirstRow = false
 			hintSep.isSeparatorRow = true
