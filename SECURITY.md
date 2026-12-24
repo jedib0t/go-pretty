@@ -9,5 +9,16 @@
 
 ## Reporting a Vulnerability
 
-Please create a new issue on this repo describing the vulnerability,
-and (if known) how to resolve it.
+Please do not open a public issue or pull request for a vulnerability. Report it
+privately instead:
+https://github.com/jedib0t/go-pretty/security/advisories/new
+
+Include:
+
+- the go-pretty version
+- the smallest piece of code that shows the problem
+- how an attacker could use it in a real program
+- how to fix it, if you know
+
+Wrong output, or a crash that untrusted input cannot cause, is a regular bug:
+please open an issue for it as described in [CONTRIBUTING.md](CONTRIBUTING.md).
