@@ -28,7 +28,11 @@ const (
 func (a Align) Apply(text string, maxLength int) string {
 	aComputed := a
 	if aComputed == AlignAuto {
-		_, err := strconv.ParseFloat(text, 64)
+		number := text
+		if strings.ContainsRune(text, EscapeStartRune) {
+			number = StripEscape(text)
+		}
+		_, err := strconv.ParseFloat(number, 64)
 		if err == nil { // was able to parse a number out of the string
 			aComputed = AlignRight
 		} else {
