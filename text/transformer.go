@@ -71,21 +71,6 @@ func NewNumberTransformer(format string) Transformer {
 		return colorsNumberZero.Sprintf(format, val)
 	}
 
-	transformFloat64 := func(val float64) string {
-		if val < 0 {
-			// fmt writes +Inf with its sign even when the format does not ask
-			// for one, so -Inf is formatted as is to avoid a "-+Inf"
-			if math.IsInf(val, -1) {
-				return colorsNumberNegative.Sprintf(format, val)
-			}
-			return colorsNumberNegative.Sprintf(negFormat, -val)
-		}
-		if val > 0 {
-			return colorsNumberPositive.Sprintf(format, val)
-		}
-		return colorsNumberZero.Sprintf(format, val)
-	}
-
 	// Use type switch for O(1) type checking instead of sequential type assertions
 	return func(val interface{}) string {
 		switch v := val.(type) {
@@ -110,13 +95,29 @@ func NewNumberTransformer(format string) Transformer {
 		case uint64:
 			return transformUint64(v)
 		case float32:
-			return transformFloat64(float64(v))
+			return transformFloat(v, format, negFormat)
 		case float64:
-			return transformFloat64(v)
+			return transformFloat(v, format, negFormat)
 		default:
 			return fmt.Sprint(val)
 		}
 	}
+}
+
+// Keep the original bit size so %g and %v use the shortest representation for T.
+func transformFloat[T float32 | float64](val T, format, negFormat string) string {
+	if val < 0 {
+		// fmt writes +Inf with its sign even when the format does not ask
+		// for one, so -Inf is formatted as is to avoid a "-+Inf"
+		if math.IsInf(float64(val), -1) {
+			return colorsNumberNegative.Sprintf(format, val)
+		}
+		return colorsNumberNegative.Sprintf(negFormat, -val)
+	}
+	if val > 0 {
+		return colorsNumberPositive.Sprintf(format, val)
+	}
+	return colorsNumberZero.Sprintf(format, val)
 }
 
 // NewJSONTransformer returns a Transformer that can format a JSON string or an
