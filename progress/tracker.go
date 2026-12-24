@@ -212,7 +212,7 @@ func (t *Tracker) setProgress(value int64, minETA time.Duration) {
 // Start starts the tracking for the case when DeferStart=true.
 func (t *Tracker) Start() {
 	t.mutex.Lock()
-	if t.timeStart.IsZero() {
+	if !t.done && t.timeStart.IsZero() {
 		t.startWithoutLock()
 	}
 	t.mutex.Unlock()
