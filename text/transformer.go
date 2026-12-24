@@ -299,10 +299,8 @@ func parseUnixTime(val interface{}) (unixTime int64, fraction int64, ok bool) {
 	case float64:
 		return parseUnixTimeFloat(v, 64)
 	case json.Number:
-		if strings.ContainsAny(string(v), "eE") {
-			if num, err := v.Float64(); err == nil {
-				return parseUnixTimeFloat(num, 64)
-			}
+		if idx := strings.IndexAny(string(v), "eE"); idx >= 0 {
+			return parseUnixTimeExponent(string(v), idx)
 		}
 		return parseUnixTimeString(string(v))
 	case string:
@@ -316,6 +314,40 @@ func parseUnixTime(val interface{}) (unixTime int64, fraction int64, ok bool) {
 // 1289592855.099999904... in a float64.
 func parseUnixTimeFloat(val float64, bitSize int) (int64, int64, bool) {
 	return parseUnixTimeString(strconv.FormatFloat(val, 'f', -1, bitSize))
+}
+
+// Shift the decimal point without rounding nanosecond timestamps through float64.
+func parseUnixTimeExponent(val string, idx int) (int64, int64, bool) {
+	exp, err := strconv.ParseInt(val[idx+1:], 10, 32)
+	if err != nil || !json.Valid([]byte(val)) {
+		return 0, 0, false
+	}
+	sign, digits := "", val[:idx]
+	if digits[0] == '-' {
+		sign, digits = "-", digits[1:]
+	}
+	point := strings.IndexByte(digits, '.')
+	if point < 0 {
+		point = len(digits)
+	} else {
+		digits = digits[:point] + digits[point+1:]
+	}
+	trimmed := strings.TrimLeft(digits, "0")
+	pos := int64(point) + exp - int64(len(digits)-len(trimmed))
+	// Bound padding by the 19 whole and 9 fractional digits we can use.
+	if trimmed == "" || pos <= -9 {
+		return 0, 0, true
+	}
+	if pos > 19 {
+		return 0, 0, false
+	}
+	if pos <= 0 {
+		return parseUnixTimeString(sign + "0." + strings.Repeat("0", int(-pos)) + trimmed)
+	}
+	if int(pos) >= len(trimmed) {
+		return parseUnixTimeString(sign + trimmed + strings.Repeat("0", int(pos)-len(trimmed)))
+	}
+	return parseUnixTimeString(sign + trimmed[:pos] + "." + trimmed[pos:])
 }
 
 func parseUnixTimeString(val string) (int64, int64, bool) {
