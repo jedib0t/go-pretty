@@ -138,7 +138,7 @@ func (t *Tracker) IsIndeterminate() bool {
 	t.mutex.RLock()
 	defer t.mutex.RUnlock()
 
-	return t.Total == 0
+	return t.Total <= 0 || t.Total == math.MaxInt64
 }
 
 // MarkAsDone forces completion of the tracker by updating the current value as
