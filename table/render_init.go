@@ -610,6 +610,7 @@ func (t *Table) reset() {
 	t.columnIsNonNumeric = nil
 	t.firstRowOfPage = true
 	t.pendingPageBreak = false
+	t.rowAtPageTop = false
 	t.maxColumnLengths = nil
 	t.maxRowLength = 0
 	t.numColumns = 0

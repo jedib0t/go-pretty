@@ -32,6 +32,9 @@ type Table struct {
 	directionModifier string
 	// firstRowOfPage tells if the renderer is on the first row of a page?
 	firstRowOfPage bool
+	// rowAtPageTop tells if the row being rendered began at the top of a page;
+	// such a row shows its vertically merged cells in full, on all its lines.
+	rowAtPageTop bool
 	// pendingPageBreak waits for a retained line before starting another page.
 	pendingPageBreak bool
 	// htmlCSSClass stores the HTML CSS Class to use on the <table> node
@@ -909,7 +912,7 @@ func (t *Table) shouldMergeCellsHorizontallyBelow(row rowStr, colIdx int, hint r
 }
 
 func (t *Table) shouldMergeCellsVerticallyAbove(colIdx int, hint renderHint) bool {
-	if !t.firstRowOfPage && t.columnConfigMap[colIdx].AutoMerge && colIdx < t.numColumns {
+	if !t.firstRowOfPage && !t.rowAtPageTop && t.columnConfigMap[colIdx].AutoMerge && colIdx < t.numColumns {
 		if hint.isSeparatorRow {
 			rowPrev := t.getRow(hint.rowNumber-1, hint)
 			rowNext := t.getRow(hint.rowNumber, hint)

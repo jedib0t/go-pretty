@@ -104,7 +104,8 @@ func NewNumberTransformer(format string) Transformer {
 	}
 }
 
-// Keep the original bit size so %g and %v use the shortest representation for T.
+// transformFloat formats a float in its original bit size, so that %g and %v
+// use the shortest representation for T.
 func transformFloat[T float32 | float64](val T, format, negFormat string) string {
 	if val < 0 {
 		// fmt writes +Inf with its sign even when the format does not ask

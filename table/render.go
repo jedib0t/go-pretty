@@ -306,6 +306,15 @@ func (t *Table) renderRow(out *strings.Builder, row rowStr, hint renderHint) {
 			t.renderPageBreak(out)
 		}
 
+		// a row that begins a page cannot merge into the row above on any of
+		// its lines, and not just on the first one; header and footer rows are
+		// left out as a page break in the middle of a row renders them from
+		// within that row
+		if hint.isRegularRow() {
+			t.rowAtPageTop = t.firstRowOfPage
+			defer func() { t.rowAtPageTop = false }()
+		}
+
 		// fit every column into the allowedColumnLength/maxColumnLength limit
 		// and in the process find the max. number of lines in any column in
 		// this row

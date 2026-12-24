@@ -4,6 +4,120 @@ import (
 	"testing"
 )
 
+func TestTable_Render_Paged_MergedCells(t *testing.T) {
+	t.Run("cell with multiple lines at the top of a page", func(t *testing.T) {
+		for _, separateRows := range []bool{false, true} {
+			tw := NewWriter()
+			tw.AppendHeader(Row{"Host", "Disk"})
+			tw.AppendRow(Row{"alpha\nbeta", "d0"})
+			tw.AppendRow(Row{"alpha\nbeta", "d1"})
+			tw.AppendRow(Row{"alpha\nbeta", "d2"})
+			tw.SetColumnConfigs([]ColumnConfig{{Number: 1, AutoMerge: true}})
+			tw.SetPageSize(2)
+			tw.Style().Options.SeparateRows = separateRows
+
+			compareOutput(t, tw.Render(), `
++-------+------+
+| HOST  | DISK |
++-------+------+
+| alpha | d0   |
+| beta  |      |
++-------+------+
+
++-------+------+
+| HOST  | DISK |
++-------+------+
+| alpha | d1   |
+| beta  |      |
++-------+------+
+
++-------+------+
+| HOST  | DISK |
++-------+------+
+| alpha | d2   |
+| beta  |      |
++-------+------+`)
+		}
+	})
+
+	t.Run("page break in the middle of a row at the top of a page", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"Host", "Disk"})
+		tw.AppendRow(Row{"a host\nname\nthat\nwraps", "d0"})
+		tw.AppendRow(Row{"a host\nname\nthat\nwraps", "d1"})
+		tw.AppendRow(Row{"b", "d2"})
+		tw.SetColumnConfigs([]ColumnConfig{{Number: 1, AutoMerge: true}})
+		tw.SetPageSize(2)
+		tw.Style().Options.SeparateRows = true
+
+		compareOutput(t, tw.Render(), `
++--------+------+
+| HOST   | DISK |
++--------+------+
+| a host | d0   |
+| name   |      |
++--------+------+
+
++--------+------+
+| HOST   | DISK |
++--------+------+
+| that   |      |
+| wraps  |      |
++--------+------+
+
++--------+------+
+| HOST   | DISK |
++--------+------+
+| a host | d1   |
+| name   |      |
++--------+------+
+
++--------+------+
+| HOST   | DISK |
++--------+------+
+| that   |      |
+| wraps  |      |
++--------+------+
+
++--------+------+
+| HOST   | DISK |
++--------+------+
+| b      | d2   |
++--------+------+`)
+	})
+
+	t.Run("rows below the top of a page still merge", func(t *testing.T) {
+		tw := NewWriter()
+		tw.AppendHeader(Row{"Host", "Disk"})
+		tw.AppendRow(Row{"alpha\nbeta", "d0"})
+		tw.AppendRow(Row{"alpha\nbeta", "d1"})
+		tw.AppendRow(Row{"alpha\nbeta", "d2"})
+		tw.AppendRow(Row{"alpha\nbeta", "d3"})
+		tw.SetColumnConfigs([]ColumnConfig{{Number: 1, AutoMerge: true}})
+		tw.SetPageSize(3)
+		tw.Style().Options.SeparateRows = true
+
+		compareOutput(t, tw.Render(), `
++-------+------+
+| HOST  | DISK |
++-------+------+
+| alpha | d0   |
+| beta  |      |
+|       +------+
+|       | d1   |
++-------+------+
+
++-------+------+
+| HOST  | DISK |
++-------+------+
+| alpha | d2   |
+| beta  |      |
+|       +------+
+|       | d3   |
++-------+------+`)
+	})
+}
+
 func TestTable_Render_Paged_Separators(t *testing.T) {
 	rows := []Row{
 		{"alpha", "disk0\n(ssd)"},

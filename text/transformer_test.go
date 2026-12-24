@@ -72,15 +72,6 @@ func TestNewJSONTransformer(t *testing.T) {
 	assert.Contains(t, result, "func()")
 }
 
-func TestNewNumberTransformerFloat32(t *testing.T) {
-	for _, format := range []string{"%g", "%v"} {
-		transform := NewNumberTransformer(format)
-		assert.Equal(t, colorsNumberPositive.Sprint("1.2"), transform(float32(1.2)))
-		assert.Equal(t, colorsNumberNegative.Sprint("-1.2"), transform(float32(-1.2)))
-		assert.Equal(t, colorsNumberPositive.Sprint("1.2000000476837158"), transform(float64(float32(1.2))))
-	}
-}
-
 func TestNewNumberTransformer(t *testing.T) {
 	signColorsMap := map[string]Colors{
 		"negative": colorsNumberNegative,
@@ -152,6 +143,15 @@ func TestNewNumberTransformer(t *testing.T) {
 
 	// invalid input
 	assert.Equal(t, "foo", NewNumberTransformer("%05d")("foo"))
+}
+
+func TestNewNumberTransformerFloat32(t *testing.T) {
+	for _, format := range []string{"%g", "%v"} {
+		transform := NewNumberTransformer(format)
+		assert.Equal(t, colorsNumberPositive.Sprint("1.2"), transform(float32(1.2)))
+		assert.Equal(t, colorsNumberNegative.Sprint("-1.2"), transform(float32(-1.2)))
+		assert.Equal(t, colorsNumberPositive.Sprint("1.2000000476837158"), transform(float64(float32(1.2))))
+	}
 }
 
 func TestNewNumberTransformerInfinity(t *testing.T) {
